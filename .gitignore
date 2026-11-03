@@ -1,8 +1,9 @@
 .env
 .env.*
+!.env.example
 .DS_Store
 .idea/
 .vscode/
-docs/
-CLAUDE.md
-!.env.example
+# 원본 기획서·제안서(바이너리)는 팀 드라이브로 공유
+docs/*.pdf
+docs/*.docx

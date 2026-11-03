@@ -1,8 +1,23 @@
-# 개발 환경 설정
+# 사라락 (sararak)
+
+오픈소스기초설계 9조 프로젝트.
+
+책 장르, 날씨, 시간대에 맞는 배경음을 자동으로 재생하는 독서 동반 앱입니다.
+
+- 서비스 기획: [docs/PROJECT.md](docs/PROJECT.md)
+- 기술 문서: [docs/TECH.md](docs/TECH.md)
+
+```
+app/        Flutter 앱 (Android 우선, iOS·web은 확인용)
+supabase/   DB 마이그레이션, Edge Functions
+docs/       기획·기술 문서
+```
+
+## 개발 환경 설정
 
 다른 머신에서 사라락을 빌드·실행하기 위한 환경 정리. (기준: 2026-11-03, macOS arm64)
 
-## 필요 도구와 검증된 버전
+### 필요 도구와 검증된 버전
 
 | 도구 | 버전 | 용도 |
 |---|---|---|
@@ -17,7 +32,7 @@
 
 `.fvmrc`가 `stable`을 가리키므로 시점에 따라 Flutter 버전이 달라질 수 있다. 빌드가 깨지면 `fvm use 3.47.9`로 고정해서 확인한다.
 
-## 설치 순서
+### 설치 순서
 
 ```bash
 # 1. 도구 (macOS 예시)
@@ -34,7 +49,7 @@ fvm flutter doctor     # 모든 항목 ✓ 확인, 안 되면 `fvm flutter docto
 fvm flutter pub get
 ```
 
-## 환경 변수
+### 환경 변수
 
 키는 커밋하지 않는다. 예시 파일을 복사해 채운다.
 
@@ -49,7 +64,7 @@ cp app/.env.example app/.env
 
 앱은 `--dart-define-from-file`로 값을 주입받는다. 빠뜨리면 디버그 모드에서 assert로 실패한다.
 
-## 실행
+### 실행
 
 ```bash
 cd app
@@ -60,7 +75,7 @@ fvm flutter analyze && fvm flutter test
 - 바코드 스캔(`mobile_scanner`)은 실기기에서만 동작한다.
 - iOS는 시뮬레이터에서만 확인한다.
 
-## Supabase
+### Supabase
 
 ```bash
 supabase start                 # 로컬 스택 (Docker 실행 중이어야 함)
