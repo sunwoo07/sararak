@@ -1,0 +1,71 @@
+# 개발 환경 설정
+
+다른 머신에서 사라락을 빌드·실행하기 위한 환경 정리. (기준: 2026-11-03, macOS arm64)
+
+## 필요 도구와 검증된 버전
+
+| 도구 | 버전 | 용도 |
+|---|---|---|
+| FVM | 4.3.2 | Flutter 버전 관리 (`.fvmrc` → `stable`) |
+| Flutter / Dart | 3.47.9 (stable) / 3.13.7 | 앱. `pubspec.yaml`은 Dart `^3.13.7` 요구 |
+| JDK | 21 | Android 빌드 |
+| Android SDK | 36.1.0 | compile/min SDK는 Flutter 기본값 사용 |
+| Xcode / CocoaPods | 27.2 / 1.17.0 | iOS 시뮬레이터 확인용 (macOS만) |
+| Supabase CLI | 3.0.0 | 로컬 스택, 마이그레이션 |
+| Docker | 29.x | `supabase start`에 필요 |
+| Python | 3.13 | librosa 음원 분석 스크립트 |
+
+`.fvmrc`가 `stable`을 가리키므로 시점에 따라 Flutter 버전이 달라질 수 있다. 빌드가 깨지면 `fvm use 3.47.9`로 고정해서 확인한다.
+
+## 설치 순서
+
+```bash
+# 1. 도구 (macOS 예시)
+brew install fvm supabase/tap/supabase cocoapods
+# Docker Desktop, Android Studio(SDK 36 + cmdline-tools), Xcode는 별도 설치
+
+# 2. 저장소
+git clone https://github.com/sunwoo07/sararak.git && cd sararak
+
+# 3. Flutter
+cd app
+fvm install            # .fvmrc 기준
+fvm flutter doctor     # 모든 항목 ✓ 확인, 안 되면 `fvm flutter doctor --android-licenses`
+fvm flutter pub get
+```
+
+## 환경 변수
+
+키는 커밋하지 않는다. 예시 파일을 복사해 채운다.
+
+```bash
+cp app/.env.example app/.env
+```
+
+| 키 | 값 |
+|---|---|
+| `SUPABASE_URL` | Supabase 대시보드 → Project Settings → API |
+| `SUPABASE_PUBLISHABLE_KEY` | 같은 화면의 publishable key (`sb_publishable_...`) |
+
+앱은 `--dart-define-from-file`로 값을 주입받는다. 빠뜨리면 디버그 모드에서 assert로 실패한다.
+
+## 실행
+
+```bash
+cd app
+fvm flutter run --dart-define-from-file=.env   # Android 우선
+fvm flutter analyze && fvm flutter test
+```
+
+- 바코드 스캔(`mobile_scanner`)은 실기기에서만 동작한다.
+- iOS는 시뮬레이터에서만 확인한다.
+
+## Supabase
+
+```bash
+supabase start                 # 로컬 스택 (Docker 실행 중이어야 함)
+supabase link --project-ref chxtjflhcprcktaixzmy   # 원격 연결 (새 머신에서 1회)
+supabase db push               # supabase/migrations 적용
+```
+
+로컬 스택을 쓸 때는 `supabase status`의 API URL·publishable key를 `app/.env`에 넣는다.
