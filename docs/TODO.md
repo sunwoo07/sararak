@@ -1,0 +1,50 @@
+# 할 일
+
+끝난 항목은 지운다.
+
+## 소셜 로그인 provider 등록
+
+앱 코드는 준비되어 있다(`app/lib/features/auth/login_screen.dart`). 대시보드에 키를 넣으면 동작한다.
+
+세 provider 모두 콜백 주소는 같다.
+
+```
+https://chxtjflhcprcktaixzmy.supabase.co/auth/v1/callback
+```
+
+client secret은 대시보드에만 입력하고 저장소에는 커밋하지 않는다.
+
+### Google
+
+1. Google Cloud Console → API 및 서비스 → OAuth 동의 화면 설정 (앱 이름, 지원 이메일, 범위 `email`·`profile`)
+2. 사용자 인증 정보 → OAuth 클라이언트 ID 만들기 → 유형 **웹 애플리케이션**, 승인된 리디렉션 URI에 위 콜백 주소
+3. Supabase 대시보드 → Authentication → Sign In / Providers → Google: Client ID, Client Secret 입력 후 활성화
+
+### 카카오
+
+1. Kakao Developers → 내 애플리케이션 → 앱 추가
+2. 카카오 로그인 활성화, Redirect URI에 위 콜백 주소
+3. 보안 → Client Secret 발급 후 **활성화**
+4. 동의항목: 닉네임, 프로필 사진, 카카오계정(이메일)
+   - Supabase는 기본적으로 이메일을 요구한다. 이메일 동의항목을 쓰려면 비즈 앱 전환이 필요할 수 있다.
+   - 비즈 앱 전환이 어려우면 Kakao provider 설정에서 "Allow users without an email"을 켠다.
+5. Supabase 대시보드 → Kakao: REST API 키(Client ID), Client Secret 입력 후 활성화
+
+### 네이버
+
+Supabase 기본 provider가 아니므로 custom provider로 등록한다.
+
+1. 네이버 개발자센터 → 애플리케이션 등록 → 사용 API **네이버 로그인**, 제공 정보 이메일·별명·프로필 사진
+2. 서비스 URL과 Callback URL에 위 콜백 주소
+3. Supabase 대시보드 → Authentication → Providers → Custom provider 추가
+   - 유형: OAuth2
+   - 식별자: **`custom:naver`** (앱 코드와 일치해야 함)
+   - Authorization URL: `https://nid.naver.com/oauth2.0/authorize`
+   - Token URL: `https://nid.naver.com/oauth2.0/token`
+   - Userinfo URL: `https://openapi.naver.com/v1/nid/me`
+4. 로그인 시험. **확인 필요:** 네이버의 사용자 정보 응답은 `{"response": {id, email, ...}}`처럼 한 겹 감싸져 있다. Supabase가 이 형식을 읽지 못해 실패하면, 응답을 펼쳐 주는 Edge Function을 만들고 Userinfo URL을 그 함수 주소로 바꾼다.
+
+### 등록 후 확인
+
+- Android 실기기에서 세 버튼 모두 로그인 → 앱 복귀 → 홈에 이메일 표시
+- Authentication → Users에서 provider별 사용자 생성 확인

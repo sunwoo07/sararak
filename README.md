@@ -27,7 +27,7 @@ docs/       기획·기술 문서
 | Android SDK | 36.1.0 | compile/min SDK는 Flutter 기본값 사용 |
 | Xcode / CocoaPods | 27.2 / 1.17.0 | iOS 시뮬레이터 확인용 (macOS만) |
 | Supabase CLI | 3.0.0 | 로컬 스택, 마이그레이션 |
-| Docker | 29.x | `supabase start`에 필요 |
+| Docker | 29.x | (선택) 로컬 Supabase 스택용 |
 | Python | 3.13 | librosa 음원 분석 스크립트 |
 
 `.fvmrc`가 `stable`을 가리키므로 시점에 따라 Flutter 버전이 달라질 수 있다. 빌드가 깨지면 `fvm use 3.47.9`로 고정해서 확인한다.
@@ -77,10 +77,16 @@ fvm flutter analyze && fvm flutter test
 
 ### Supabase
 
+개발은 원격 프로젝트로 한다. 새 머신에서는 연결만 하면 된다.
+
 ```bash
-supabase start                 # 로컬 스택 (Docker 실행 중이어야 함)
-supabase link --project-ref chxtjflhcprcktaixzmy   # 원격 연결 (새 머신에서 1회)
+supabase link --project-ref chxtjflhcprcktaixzmy   # 1회
 supabase db push               # supabase/migrations 적용
 ```
 
-로컬 스택을 쓸 때는 `supabase status`의 API URL·publishable key를 `app/.env`에 넣는다.
+로컬 스택은 **선택**이다. 마이그레이션을 production에 올리기 전에 시험하거나 Edge Function을 로컬에서 돌릴 때만 쓴다.
+
+```bash
+supabase start                 # Docker 실행 중이어야 함
+supabase status                # 출력된 API URL·publishable key를 app/.env에 넣는다
+```
