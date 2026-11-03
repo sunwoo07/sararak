@@ -8,7 +8,7 @@
 cd app && fvm flutter pub get      # Flutter는 FVM(stable)으로 실행
 cd app && fvm flutter run          # Android 우선
 cd app && fvm flutter analyze && fvm flutter test
-supabase start                     # 로컬 스택 (Docker 필요), 원격 프로젝트는 link 완료
+supabase db push                   # 원격 프로젝트에 마이그레이션 적용 (로컬 스택은 선택)
 ```
 
 ## 구조
@@ -50,6 +50,13 @@ lib/
 
 
 ## 오디오 
+
+## 인증
+
+- 앱을 쓰려면 로그인해야 한다. 로그인하지 않으면 `/login`으로 보낸다(`app/lib/router.dart`). 익명 로그인은 쓰지 않는다.
+- 가입 방법은 Google, 카카오, 네이버, 이메일 네 가지다. Google과 카카오는 Supabase 기본 provider, 네이버는 custom provider(`custom:naver`, OAuth2)로 등록한다.
+- 소셜 로그인과 이메일 인증 후에는 딥링크 `app.sararak.sararak://login-callback`으로 앱에 돌아온다. 이 주소를 대시보드 Redirect URLs에 등록해야 한다.
+- RLS는 `auth.uid()`를 기준으로 하므로 로그인 방법이 달라도 정책은 그대로다.
 
 ## 사운드 매칭
 
