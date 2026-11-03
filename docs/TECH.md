@@ -1,0 +1,72 @@
+# 사라락 기술 문서
+
+서비스 기획은 `docs/PROJECT.md`. 이 문서는 구현에 필요한 내용만 담는다.
+
+## 명령어
+
+```bash
+cd app && fvm flutter pub get      # Flutter는 FVM(stable)으로 실행
+cd app && fvm flutter run          # Android 우선
+cd app && fvm flutter analyze && fvm flutter test
+supabase start                     # 로컬 스택 (Docker 필요), 원격 프로젝트는 link 완료
+```
+
+## 구조
+
+- `app/`: Flutter 앱. 패키지명 `sararak`, Android ID `app.sararak.sararak`. 플랫폼은 android·ios·web만 유지
+- `supabase/`: DB 마이그레이션, Edge Functions, `config.toml`
+- `docs/`: 문서. `.md`만 커밋하고 원본 pdf·docx는 커밋하지 않음
+
+`app/lib`는 기능 단위로 나눈다. 폴더는 해당 기능을 구현할 때 만든다.
+
+```
+lib/
+  main.dart     초기화
+  router.dart   go_router
+  core/         여러 기능이 실제로 공유하는 것 (supabase 클라이언트, env)
+  features/
+    library/    책 등록, 바코드, 알라딘 검색
+    session/    독서 세션, 타이머, 종료 평가
+    sound/      매칭, 오디오 플레이어, audio_service handler
+    records/    캘린더, 리뷰
+```
+
+기능 폴더 안에 `data/domain/presentation` 같은 레이어를 미리 나누지 않는다. 파일이 많아지면 그때 나눈다.
+
+## 스택
+
+
+| 영역    | 선택                                                  | 주의                              |
+| ----- | --------------------------------------------------- | ------------------------------- |
+| 앱     | Flutter                                             | Android 우선, iOS는 시뮬레이터에서만 확인    |
+| 바코드   | `mobile_scanner`                                    | ISBN 인식. 실기기에서만 테스트 가능          |
+| 오디오   | `just_audio` ×2 + `audio_service` + `audio_session` | 아래 "오디오" 항목 참고                  |
+| 위치    | `geolocator`                                        | 대략적 위치만 사용 (날씨 조회용)             |
+| 백엔드   | Supabase (Postgres, Auth, Storage)                  | 별도 서버를 두지 않음. 음원은 Storage에서 호스팅 |
+| 서버 로직 | Edge Functions (TypeScript)                         | 외부 API 호출과 API 키 관리는 여기서만       |
+| 도서    | 알라딘 Open API                                        | 카테고리 값으로 장르 판별                  |
+| 날씨    | OpenWeatherMap                                      | 지역별로 결과 캐싱                      |
+| 음원 분석 | librosa (로컬 Python 스크립트)                            | 곡을 추가할 때 1회만 실행                 |
+
+
+## 오디오 
+
+## 사운드 매칭
+
+- 입력(장르, 날씨, 시간대)으로 무드 태그를 만들고, 그 태그로 음악 1곡과 환경음 1개를 고른다.
+- 매칭 규칙은 **JSON 설정 파일**로 관리한다. 
+- 무드 태그는 8~12개로 고정한다.
+- librosa로 뽑은 원본 수치(템포·에너지·밝기)와 태그는 **분리해서 저장**한다. 그래야 규칙이 바뀌어도 음원을 다시 분석하지 않아도 된다.
+- 수치를 태그로 바꿀 때는 절댓값이 아니라 전체 곡 중 **백분위**를 기준으로 한다.
+- 세션 종료 시 받은 평가는 태그 가중치에 반영해 다음 매칭을 보정한다.
+
+## 대체 동작 (fallback)
+
+- 위치 권한이 거부되거나 날씨 조회에 실패하면 장르와 시간대만으로 매칭한다.
+- 알라딘에 없는 책은 사용자가 장르를 직접 고른다.
+- 독서 시간은 **시작 시각을 저장해 두고 차이로 계산**한다. 타이머 누적 방식은 백그라운드에서 오차가 생기므로 쓰지 않는다.
+
+## 보안·라이선스
+
+- API 키는 커밋하지 않는다. `.env.example`만 공개한다.
+- 코드 라이선스는 MIT. 음원은 CC0를 우선 쓰고, CC BY는 출처를 표기하는 조건으로 허용한다. **NC 음원은 사용 금지.** 출처는 `ATTRIBUTION.md`에 기록한다.
