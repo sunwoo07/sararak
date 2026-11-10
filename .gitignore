@@ -4,6 +4,9 @@
 .DS_Store
 .idea/
 .vscode/
-# 원본 기획서·제안서(바이너리)는 팀 드라이브로 공유
+
+# 원본 기획서와 제안서(바이너리)는 팀 드라이브로 공유
 docs/*.pdf
 docs/*.docx
+
+.superpowers/

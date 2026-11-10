@@ -16,7 +16,7 @@ client secret은 대시보드에만 입력하고 저장소에는 커밋하지 �
 
 ### Google
 
-1. Google Cloud Console → API 및 서비스 → OAuth 동의 화면 설정 (앱 이름, 지원 이메일, 범위 `email`·`profile`)
+1. Google Cloud Console → API 및 서비스 → OAuth 동의 화면 설정 (앱 이름, 지원 이메일, 범위 `email`, `profile`)
 2. 사용자 인증 정보 → OAuth 클라이언트 ID 만들기 → 유형 **웹 애플리케이션**, 승인된 리디렉션 URI에 위 콜백 주소
 3. Supabase 대시보드 → Authentication → Sign In / Providers → Google: Client ID, Client Secret 입력 후 활성화
 
@@ -34,7 +34,7 @@ client secret은 대시보드에만 입력하고 저장소에는 커밋하지 �
 
 Supabase 기본 provider가 아니므로 custom provider로 등록한다.
 
-1. 네이버 개발자센터 → 애플리케이션 등록 → 사용 API **네이버 로그인**, 제공 정보 이메일·별명·프로필 사진
+1. 네이버 개발자센터 → 애플리케이션 등록 → 사용 API **네이버 로그인**, 제공 정보 이메일, 별명, 프로필 사진
 2. 서비스 URL과 Callback URL에 위 콜백 주소
 3. Supabase 대시보드 → Authentication → Providers → Custom provider 추가
    - 유형: OAuth2

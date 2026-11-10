@@ -8,14 +8,14 @@
 - 기술 문서: [docs/TECH.md](docs/TECH.md)
 
 ```
-app/        Flutter 앱 (Android 우선, iOS·web은 확인용)
+app/        Flutter 앱 (Android 우선, iOS, web은 확인용)
 supabase/   DB 마이그레이션, Edge Functions
-docs/       기획·기술 문서
+docs/       기획과 기술 문서
 ```
 
 ## 개발 환경 설정
 
-다른 머신에서 사라락을 빌드·실행하기 위한 환경 정리. (기준: 2026-11-03, macOS arm64)
+다른 머신에서 사라락을 빌드하고 실행하기 위한 환경 정리. (기준: 2026-11-03, macOS arm64)
 
 ### 필요 도구와 검증된 버전
 
@@ -88,5 +88,5 @@ supabase db push               # supabase/migrations 적용
 
 ```bash
 supabase start                 # Docker 실행 중이어야 함
-supabase status                # 출력된 API URL·publishable key를 app/.env에 넣는다
+supabase status                # 출력된 API URL, publishable key를 app/.env에 넣는다
 ```
