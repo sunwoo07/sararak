@@ -44,20 +44,22 @@ enum DayPart {
   static DayPart? fromKey(String? k) => _byKey(values, k, (v) => v.key);
 }
 
+/// color는 앨범 커버가 없을 때 LP 라벨 색
 enum Mood {
-  calm('calm'),
-  warm('warm'),
-  dreamy('dreamy'),
-  tense('tense'),
-  dark('dark'),
-  melancholy('melancholy'),
-  focus('focus'),
-  bright('bright'),
-  epic('epic'),
-  wonder('wonder');
+  calm('calm', Color(0xFF9FB3C8)),
+  warm('warm', Color(0xFFD9A441)),
+  dreamy('dreamy', Color(0xFFB9A7D9)),
+  tense('tense', Color(0xFF1F5C5C)),
+  dark('dark', Color(0xFF2B2B2E)),
+  melancholy('melancholy', Color(0xFF8A8F96)),
+  focus('focus', Color(0xFF7A8450)),
+  bright('bright', Color(0xFFE8D44D)),
+  epic('epic', Color(0xFF7A2E3A)),
+  wonder('wonder', Color(0xFF2E3A6B));
 
-  const Mood(this.key);
+  const Mood(this.key, this.color);
   final String key;
+  final Color color;
 
   static Mood? fromKey(String? k) => _byKey(values, k, (v) => v.key);
 }

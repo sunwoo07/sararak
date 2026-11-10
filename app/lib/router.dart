@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'features/auth/login_screen.dart';
 import 'features/library/add_book_screen.dart';
 import 'features/library/temp_home_screen.dart';
+import 'features/session/session_screen.dart';
 import 'main.dart';
 
 final router = GoRouter(
@@ -21,6 +22,10 @@ final router = GoRouter(
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/', builder: (_, _) => const TempHomeScreen()),
     GoRoute(path: '/add', builder: (_, _) => const AddBookScreen()),
+    GoRoute(
+      path: '/session/:isbn',
+      builder: (_, state) => SessionScreen(isbn: state.pathParameters['isbn']!),
+    ),
   ],
 );
 

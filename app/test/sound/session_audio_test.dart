@@ -56,7 +56,11 @@ void main() {
 
   test('재생 중 스트림 오류가 나면 다음 곡으로 넘어간다', () async {
     final music = FakePlayer();
-    final audio = SessionAudio(music: music, ambient: FakePlayer(), rng: Random(1));
+    final audio = SessionAudio(
+      music: music,
+      ambient: FakePlayer(),
+      rng: Random(1),
+    );
     await audio.start([track('1', 'u1'), track('2', 'u2')], null);
     final first = music.url;
     music.fail();
@@ -79,8 +83,10 @@ void main() {
 
   test('환경음은 반복, 볼륨 0.35', () async {
     final ambient = FakePlayer();
-    await SessionAudio(music: FakePlayer(), ambient: ambient)
-        .start([], track('a', 'ua'));
+    await SessionAudio(
+      music: FakePlayer(),
+      ambient: ambient,
+    ).start([], track('a', 'ua'));
     expect(ambient.loop, LoopMode.one);
     expect(ambient.volume, 0.35);
     expect(ambient.playing, isTrue);
@@ -89,8 +95,16 @@ void main() {
   test('목록을 다 돌면 다시 섞되 직전 곡으로 시작하지 않는다', () async {
     for (var seed = 0; seed < 20; seed++) {
       final music = FakePlayer();
-      final audio = SessionAudio(music: music, ambient: FakePlayer(), rng: Random(seed));
-      await audio.start([track('1', 'u1'), track('2', 'u2'), track('3', 'u3')], null);
+      final audio = SessionAudio(
+        music: music,
+        ambient: FakePlayer(),
+        rng: Random(seed),
+      );
+      await audio.start([
+        track('1', 'u1'),
+        track('2', 'u2'),
+        track('3', 'u3'),
+      ], null);
       music.complete();
       await pumpEventQueue();
       music.complete();
