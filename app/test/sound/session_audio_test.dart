@@ -114,4 +114,13 @@ void main() {
     await audio.start([track('1', 'u1'), track('2', 'u2')], null);
     expect(music.playing, isFalse);
   });
+
+  test('알림 버튼은 등록된 세션 일시정지 동작을 부른다', () async {
+    final audio = SessionAudio(music: FakePlayer(), ambient: FakePlayer());
+    var toggles = 0;
+    audio.onUserToggle = () async => toggles++;
+    await audio.pause();
+    await audio.play();
+    expect(toggles, 2);
+  });
 }

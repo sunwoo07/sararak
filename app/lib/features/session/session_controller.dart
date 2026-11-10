@@ -125,6 +125,7 @@ class SessionController extends Notifier<SessionState?> {
       // 기록 실패는 재생을 막지 않는다
       if (t != null) _repo.appendTrack(row.id, _position++, t.id).ignore();
     });
+    _audio.onUserToggle = togglePause;
     await _audio.start(playlist, ambient);
   }
 
@@ -159,6 +160,7 @@ class SessionController extends Notifier<SessionState?> {
   Future<void> stop() async {
     await _sub?.cancel();
     _sub = null;
+    _audio.onUserToggle = null;
     await _audio.stopAll();
     state = null;
   }

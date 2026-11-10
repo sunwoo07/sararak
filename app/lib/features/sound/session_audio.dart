@@ -167,11 +167,13 @@ class SessionAudio extends BaseAudioHandler {
     );
   }
 
-  // 알림, 이어폰 버튼은 세션 일시정지와 같다
+  /// 알림, 이어폰 버튼이 세션 일시정지와 같게 동작하도록 컨트롤러가 등록한다
+  Future<void> Function()? onUserToggle;
+
   @override
-  Future<void> play() => resumeAll();
+  Future<void> play() => onUserToggle?.call() ?? resumeAll();
   @override
-  Future<void> pause() => pauseAll();
+  Future<void> pause() => onUserToggle?.call() ?? pauseAll();
   @override
   Future<void> stop() => stopAll();
 }
