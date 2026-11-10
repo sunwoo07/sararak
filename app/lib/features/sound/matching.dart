@@ -26,8 +26,7 @@ class SoundRules {
     Map<Mood, double> userWeights,
   ) {
     final s = {for (final m in Mood.values) m: 0.0};
-    void add(Map<Mood, double>? t) =>
-        t?.forEach((m, v) => s[m] = s[m]! + v);
+    void add(Map<Mood, double>? t) => t?.forEach((m, v) => s[m] = s[m]! + v);
     add(_genre[genre.key]);
     if (weather != null) add(_weather[weather.key]);
     add(_dayPart[part.key]);
