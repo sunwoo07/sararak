@@ -1,0 +1,23 @@
+{
+  "genre": {
+    "literature": {"warm": 2, "melancholy": 2, "calm": 1},
+    "mystery": {"tense": 3, "dark": 2},
+    "sf_fantasy": {"wonder": 2, "epic": 2, "dreamy": 1},
+    "poetry": {"calm": 2, "melancholy": 1, "dreamy": 1},
+    "humanities": {"focus": 2, "epic": 1, "calm": 1},
+    "practical": {"focus": 2, "bright": 2},
+    "science": {"focus": 2, "wonder": 2}
+  },
+  "weather": {
+    "clear": {"bright": 1, "warm": 1},
+    "cloudy": {"melancholy": 1, "calm": 1},
+    "rain": {"melancholy": 1, "calm": 1, "dreamy": 1},
+    "snow": {"calm": 1, "warm": 1, "dreamy": 1}
+  },
+  "day_part": {
+    "morning": {"bright": 1, "focus": 1},
+    "day": {"focus": 1, "warm": 1},
+    "evening": {"warm": 1, "melancholy": 1},
+    "night": {"calm": 1, "dreamy": 1, "dark": 1}
+  }
+}

@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+
+/// 키 문자열은 DB, sound_rules.json, Edge Function과 같다.
+enum Genre {
+  literature('literature', Icons.auto_stories, '문학과 에세이'),
+  mystery('mystery', Icons.search, '미스터리, 스릴러, 호러'),
+  sfFantasy('sf_fantasy', Icons.rocket_launch, 'SF와 판타지'),
+  poetry('poetry', Icons.edit_note, '시'),
+  humanities('humanities', Icons.account_balance, '인문, 철학, 역사'),
+  practical('practical', Icons.trending_up, '경제, 실용, 자기계발'),
+  science('science', Icons.science, '과학');
+
+  const Genre(this.key, this.icon, this.label);
+  final String key;
+  final IconData icon;
+  final String label;
+
+  static Genre? fromKey(String? k) => _byKey(values, k, (v) => v.key);
+}
+
+enum Weather {
+  clear('clear', Icons.wb_sunny),
+  cloudy('cloudy', Icons.cloud),
+  rain('rain', Icons.umbrella),
+  snow('snow', Icons.ac_unit);
+
+  const Weather(this.key, this.icon);
+  final String key;
+  final IconData icon;
+
+  static Weather? fromKey(String? k) => _byKey(values, k, (v) => v.key);
+}
+
+enum DayPart {
+  morning('morning', Icons.wb_twilight),
+  day('day', Icons.light_mode),
+  evening('evening', Icons.nights_stay),
+  night('night', Icons.dark_mode);
+
+  const DayPart(this.key, this.icon);
+  final String key;
+  final IconData icon;
+
+  static DayPart? fromKey(String? k) => _byKey(values, k, (v) => v.key);
+}
+
+enum Mood {
+  calm('calm'),
+  warm('warm'),
+  dreamy('dreamy'),
+  tense('tense'),
+  dark('dark'),
+  melancholy('melancholy'),
+  focus('focus'),
+  bright('bright'),
+  epic('epic'),
+  wonder('wonder');
+
+  const Mood(this.key);
+  final String key;
+
+  static Mood? fromKey(String? k) => _byKey(values, k, (v) => v.key);
+}
+
+T? _byKey<T>(List<T> values, String? k, String Function(T) key) {
+  for (final v in values) {
+    if (key(v) == k) return v;
+  }
+  return null;
+}
+
+/// 아침 5~11시, 낮 11~17시, 저녁 17~21시, 밤 21~5시
+DayPart dayPartOf(DateTime local) => switch (local.hour) {
+  >= 5 && < 11 => DayPart.morning,
+  >= 11 && < 17 => DayPart.day,
+  >= 17 && < 21 => DayPart.evening,
+  _ => DayPart.night,
+};
+
+class Track {
+  const Track({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.url,
+    required this.moods,
+    this.artist,
+    this.coverUrl,
+  });
+
+  final String id;
+  final String kind; // 'music' | 'ambient'
+  final String title;
+  final String? artist;
+  final String url;
+  final String? coverUrl;
+  final List<String> moods;
+
+  factory Track.fromRow(
+    Map<String, dynamic> row,
+    String Function(String path) publicUrl,
+  ) => Track(
+    id: row['id'] as String,
+    kind: row['kind'] as String,
+    title: row['title'] as String,
+    artist: row['artist'] as String?,
+    url: publicUrl(row['storage_path'] as String),
+    coverUrl: row['cover_url'] as String?,
+    moods: List<String>.from(row['moods'] as List? ?? const []),
+  );
+}
