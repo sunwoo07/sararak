@@ -1,6 +1,11 @@
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'features/session/session_controller.dart';
+import 'features/sound/session_audio.dart';
 import 'router.dart';
 
 // fvm flutter run --dart-define-from-file=.env
@@ -13,7 +18,23 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   assert(_url != '' && _key != '', '--dart-define-from-file=.env 누락');
   await Supabase.initialize(url: _url, publishableKey: _key);
-  runApp(const SararakApp());
+  (await AudioSession.instance).configure(
+    const AudioSessionConfiguration.music(),
+  );
+  final audio = await AudioService.init(
+    builder: SessionAudio.new,
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'app.sararak.sararak.session',
+      androidNotificationChannelName: '독서 세션',
+      androidStopForegroundOnPause: false, // 일시정지 중에도 세션 알림 유지
+    ),
+  );
+  runApp(
+    ProviderScope(
+      overrides: [sessionAudioProvider.overrideWithValue(audio)],
+      child: const SararakApp(),
+    ),
+  );
 }
 
 class SararakApp extends StatelessWidget {
