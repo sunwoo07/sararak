@@ -13,9 +13,15 @@ class FakeRepo implements SessionRepository {
   Future<void> finish(
     String id, {
     required DateTime endedAt,
+    required int pausedMs,
     int? endPage,
     bool? liked,
-  }) async => calls.add('finish');
+  }) async {
+    calls.add('finish');
+    finishedPausedMs = pausedMs;
+  }
+
+  int? finishedPausedMs;
   @override
   Future<void> setCurrentPage(String isbn, int page) async =>
       calls.add('setCurrentPage $page');
@@ -107,5 +113,16 @@ void main() {
       endPage: 999,
     );
     expect(repo.calls, ['finish', 'setCurrentPage 999']);
+  });
+
+  test('끝낼 때 화면에서 쓴 멈춘 시간을 함께 저장한다', () async {
+    final repo = FakeRepo();
+    await saveSession(
+      repo: repo,
+      row: rowStartedAt(t0, pausedMs: 7 * 60000),
+      book: book(pages: 280),
+      endedAt: t0.add(const Duration(minutes: 30)),
+    );
+    expect(repo.finishedPausedMs, 7 * 60000);
   });
 }

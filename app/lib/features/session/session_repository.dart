@@ -137,12 +137,15 @@ class SessionRepository {
   Future<void> finish(
     String id, {
     required DateTime endedAt,
+    required int pausedMs,
     int? endPage,
     bool? liked,
   }) => supabase
       .from('reading_sessions')
       .update({
         'ended_at': endedAt.toUtc().toIso8601String(),
+        // 일시정지 기록이 오프라인으로 실패했어도 화면에 보인 시간과 맞춘다
+        'paused_ms': pausedMs,
         'end_page': endPage,
         'liked': liked,
         'paused_at': null,
