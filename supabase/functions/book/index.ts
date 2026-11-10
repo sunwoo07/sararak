@@ -1,11 +1,11 @@
-// deno-lint-ignore-file no-explicit-any -- 알라딘 응답은 스키마가 없다
-// POST {q} → 알라딘 검색 결과, POST {isbn} → books에 upsert한 행
+// POST {q} → YES24 검색 결과, POST {isbn} → books에 upsert한 행
+// YES24 Open API: https://developers.yes24.com/docs
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireUser } from "../_shared/auth.ts";
-import { genreOf } from "./genre.ts";
+import { parseDetail, parseSearch } from "./yes24.ts";
 
-const ALADIN = "https://www.aladin.co.kr/ttb/api";
-const KEY = Deno.env.get("ALADIN_TTB_KEY")!;
+const YES24 = "https://apis.yes24.com/v1";
+const KEY = Deno.env.get("YES24_API_KEY")!;
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -17,55 +17,26 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
-async function aladin(path: string, params: Record<string, string>) {
-  const qs = new URLSearchParams({
-    ttbkey: KEY,
-    output: "js",
-    Version: "20131101",
-    Cover: "Big",
-    ...params,
+/// 결과 없음(404)은 빈 응답으로 본다
+async function yes24(path: string, params: Record<string, string>): Promise<unknown> {
+  const res = await fetch(`${YES24}/${path}?${new URLSearchParams(params)}`, {
+    headers: { "X-Api-Key": KEY },
   });
-  const res = await fetch(`${ALADIN}/${path}?${qs}`);
-  if (!res.ok) throw new Error(`aladin ${res.status}`);
+  if (res.status === 404) return {};
+  if (!res.ok) throw new Error(`yes24 ${res.status}`);
   return await res.json();
 }
 
 async function search(q: string) {
-  const data = await aladin("ItemSearch.aspx", {
-    Query: q,
-    QueryType: "Keyword",
-    SearchTarget: "Book",
-    MaxResults: "20",
-  });
-  const items = (data.item ?? [])
-    .filter((it: any) => /^\d{13}$/.test(it.isbn13 ?? ""))
-    .map((it: any) => ({
-      isbn: it.isbn13,
-      title: it.title,
-      author: it.author ?? "",
-      cover_url: it.cover ?? "",
-    }));
-  return json({ items });
+  const data = await yes24("goods/itemList", { query: q, category: "BOOK", pageSize: "20" });
+  return json({ items: parseSearch(data) });
 }
 
 async function lookup(isbn: string) {
   if (!/^\d{13}$/.test(isbn)) return json({ error: "bad isbn" }, 400);
-  const data = await aladin("ItemLookUp.aspx", {
-    ItemId: isbn,
-    ItemIdType: "ISBN13",
-    OptResult: "subInfo",
-  });
-  const it = data.item?.[0];
-  if (!it) return json({ error: "not found" }, 404);
-  const row = {
-    isbn,
-    title: it.title,
-    author: it.author ?? null,
-    cover_url: it.cover ?? null,
-    category: it.categoryName ?? null,
-    genre: genreOf(it.categoryName ?? ""),
-    pages: it.subInfo?.itemPage > 0 ? it.subInfo.itemPage : null,
-  };
+  const data = await yes24("goods/itemDetail", { searchType: "ISBN13", query: isbn, detail: "Y" });
+  const row = parseDetail(data, isbn);
+  if (!row) return json({ error: "not found" }, 404);
   const { error } = await admin.from("books").upsert(row);
   if (error) throw error;
   return json(row);

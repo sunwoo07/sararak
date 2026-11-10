@@ -64,16 +64,15 @@ Future<List<BookHit>> searchBooks(String q) async {
   ];
 }
 
-/// book 함수가 알라딘에서 받아 books에 저장하고 판별한 장르를 돌려준다
-Future<Genre?> lookupGenre(String isbn) async {
-  final res = await supabase.functions.invoke('book', body: {'isbn': isbn});
-  return Genre.fromKey(res.data['genre'] as String?);
+/// book 함수가 YES24에서 받아 books에 저장한 뒤, 사용자가 고른 장르로 서재에 넣는다.
+/// 이미 서재에 있으면 그대로 둔다.
+Future<void> addBook(String isbn, {required Genre genre}) async {
+  await supabase.functions.invoke('book', body: {'isbn': isbn});
+  await supabase.from('user_books').upsert({
+    'isbn': isbn,
+    'genre': genre.key,
+  }, ignoreDuplicates: true);
 }
-
-/// lookupGenre가 books 행을 이미 만들었다. 이미 서재에 있으면 그대로 둔다.
-Future<void> addBook(String isbn, {Genre? genre}) => supabase
-    .from('user_books')
-    .upsert({'isbn': isbn, 'genre': genre?.key}, ignoreDuplicates: true);
 
 Future<List<MyBook>> myReadingBooks() async {
   final rows = await supabase

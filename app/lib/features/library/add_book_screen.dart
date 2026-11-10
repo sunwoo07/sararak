@@ -8,13 +8,11 @@ class AddBookScreen extends StatefulWidget {
   const AddBookScreen({
     super.key,
     this.search = repo.searchBooks,
-    this.lookupGenre = repo.lookupGenre,
     this.add = repo.addBook,
   });
 
   final Future<List<BookHit>> Function(String q) search;
-  final Future<Genre?> Function(String isbn) lookupGenre;
-  final Future<void> Function(String isbn, {Genre? genre}) add;
+  final Future<void> Function(String isbn, {required Genre genre}) add;
 
   @override
   State<AddBookScreen> createState() => _AddBookScreenState();
@@ -47,20 +45,12 @@ class _AddBookScreenState extends State<AddBookScreen> {
     });
   }
 
+  /// 도서 API가 장르를 주지 않으므로 항상 사용자가 고른다
   Future<void> _pick(BookHit hit) async {
-    Genre? genre;
-    var looked = false;
-    await _run(() async {
-      genre = await widget.lookupGenre(hit.isbn);
-      looked = true;
-    });
-    if (!looked || !mounted) return;
-    final known = genre != null;
-    // 시트가 떠 있는 동안에는 로딩 표시를 하지 않는다
-    if (!known) genre = await _askGenre();
+    final genre = await _askGenre();
     if (genre == null) return; // 시트를 닫으면 등록하지 않는다
     await _run(() async {
-      await (known ? widget.add(hit.isbn) : widget.add(hit.isbn, genre: genre));
+      await widget.add(hit.isbn, genre: genre);
       if (mounted) Navigator.of(context).maybePop();
     });
   }
@@ -120,6 +110,14 @@ class _AddBookScreenState extends State<AddBookScreen> {
                     onTap: () => _pick(h),
                   ),
               ],
+            ),
+          ),
+          // YES24 Open API 이용 조건: 출처 표기
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              '도서 정보 제공: 예스24',
+              style: Theme.of(context).textTheme.labelSmall,
             ),
           ),
         ],

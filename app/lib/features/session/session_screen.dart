@@ -115,6 +115,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 Text(s.book.title, style: theme.textTheme.titleMedium),
                 if (s.book.author != null)
                   Text(s.book.author!, style: theme.textTheme.bodySmall),
+                // YES24 Open API 이용 조건: 출처 표기
+                Text(
+                  '도서 정보 예스24',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
                 const SizedBox(height: 28),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
