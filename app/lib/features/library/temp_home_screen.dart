@@ -56,7 +56,9 @@ class _TempHomeScreenState extends ConsumerState<TempHomeScreen> {
     }
   }
 
-  void _reload() => setState(() => _books = myReadingBooks());
+  void _reload() => setState(() {
+    _books = myReadingBooks();
+  });
 
   @override
   Widget build(BuildContext context) {
