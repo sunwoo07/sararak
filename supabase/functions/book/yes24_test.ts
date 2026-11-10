@@ -50,3 +50,12 @@ Deno.test("parseDetail: 쪽수 없음, 0쪽은 null", () => {
 Deno.test("parseDetail: 없는 책", () => {
   assertEquals(parseDetail({ data: { items: [] } }, "9788954651135"), null);
 });
+
+Deno.test("저자 이름 뒤의 역할 표기(저, 역 등)를 뗀다", () => {
+  const one = (author: string) =>
+    parseSearch({ data: { items: [{ ...item, author }] } })[0].author;
+  assertEquals(one("김영하 저"), "김영하");
+  assertEquals(one("キム.ヨンハ 저/吉川 なぎ 역"), "キム.ヨンハ, 吉川 なぎ");
+  assertEquals(one("김영하,F. 스콧 피츠제럴드 저"), "김영하,F. 스콧 피츠제럴드");
+  assertEquals(one("원신연"), "원신연");
+});
