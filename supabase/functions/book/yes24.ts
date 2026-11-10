@@ -13,6 +13,13 @@ export type BookRow = {
 };
 
 const items = (json: any): any[] => Array.isArray(json?.data?.items) ? json.data.items : [];
+/// "김영하 저", "A 저/B 역" → "김영하", "A, B"
+const cleanAuthor = (a: unknown): string =>
+  typeof a !== "string" ? "" : a
+    .split("/")
+    .map((p) => p.trim().replace(/\s+(저|역|글|그림|편|엮음|공저|감수|편저)$/, ""))
+    .filter(Boolean)
+    .join(", ");
 const isIsbn13 = (v: unknown) => typeof v === "string" && /^\d{13}$/.test(v);
 
 export function parseSearch(json: unknown): Hit[] {
@@ -21,7 +28,7 @@ export function parseSearch(json: unknown): Hit[] {
     .map((it) => ({
       isbn: it.isbn13,
       title: it.title ?? "",
-      author: it.author ?? "",
+      author: cleanAuthor(it.author),
       cover_url: it.cover ?? "",
     }));
 }
@@ -32,7 +39,7 @@ export function parseDetail(json: unknown, isbn: string): BookRow | null {
   return {
     isbn,
     title: it.title ?? "",
-    author: it.author ?? null,
+    author: cleanAuthor(it.author) || null,
     cover_url: it.cover ?? null,
     category: it.goodsSortNm ?? null,
     pages: typeof it.pages === "number" && it.pages > 0 ? it.pages : null,
