@@ -1,5 +1,6 @@
 // POST {lat, lon} → {weather}. 실패하면 {weather: null}(앱은 날씨 없이 진행).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireUser } from "../_shared/auth.ts";
 import { cellOf, weatherOf } from "./condition.ts";
 
 const KEY = Deno.env.get("OPENWEATHER_API_KEY")!;
@@ -16,7 +17,9 @@ const json = (body: unknown, status = 200) =>
   });
 
 Deno.serve(async (req) => {
-  if (!req.headers.get("Authorization")) return json({ error: "unauthorized" }, 401);
+  if (!(await requireUser(req, (jwt) => admin.auth.getUser(jwt)))) {
+    return json({ error: "unauthorized" }, 401);
+  }
   try {
     const { lat, lon } = await req.json();
     if (typeof lat !== "number" || typeof lon !== "number") {

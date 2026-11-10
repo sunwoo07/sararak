@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any -- 알라딘 응답은 스키마가 없다
 // POST {q} → 알라딘 검색 결과, POST {isbn} → books에 upsert한 행
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireUser } from "../_shared/auth.ts";
 import { genreOf } from "./genre.ts";
 
 const ALADIN = "https://www.aladin.co.kr/ttb/api";
@@ -71,7 +72,9 @@ async function lookup(isbn: string) {
 }
 
 Deno.serve(async (req) => {
-  if (!req.headers.get("Authorization")) return json({ error: "unauthorized" }, 401);
+  if (!(await requireUser(req, (jwt) => admin.auth.getUser(jwt)))) {
+    return json({ error: "unauthorized" }, 401);
+  }
   try {
     const body = await req.json();
     if (typeof body.q === "string" && body.q.trim()) return await search(body.q.trim());
