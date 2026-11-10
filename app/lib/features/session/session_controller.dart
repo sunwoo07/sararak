@@ -65,7 +65,29 @@ class SessionController extends Notifier<SessionState?> {
   @override
   SessionState? build() => null;
 
-  Future<void> begin(MyBook book) async {
+  /// 시작과 복구가 동시에 불려도 한 번만 실행한다 (앱 재시작 직후 책을 누른 경우)
+  Future<void>? _starting;
+  Future<void> _once(Future<void> Function() start) =>
+      _starting ??= start().whenComplete(() => _starting = null);
+
+  Future<void> begin(MyBook book) => _once(() async {
+    if (state != null) return;
+    // 끝나지 않은 세션이 있으면 새로 만들지 않고 그 세션을 이어간다
+    final open = await _repo.openSession();
+    if (open != null) {
+      final b = open.isbn == book.isbn ? book : await _repo.book(open.isbn);
+      if (b != null) return _restore(open, b);
+    }
+    await _begin(book);
+  });
+
+  /// 앱이 꺼졌다 다시 열린 세션: 같은 무드와 환경음으로 새 목록
+  Future<void> restore(SessionRow row, MyBook book) => _once(() async {
+    if (state != null) return;
+    await _restore(row, book);
+  });
+
+  Future<void> _begin(MyBook book) async {
     final now = DateTime.now();
     final part = dayPartOf(now);
     final (weather, ratings, catalog, rules) = await (
@@ -94,13 +116,12 @@ class SessionController extends Notifier<SessionState?> {
     await _play(row, book, catalog);
   }
 
-  /// 앱이 꺼졌다 다시 열린 세션: 같은 무드와 환경음으로 새 목록
-  Future<void> restore(SessionRow row, MyBook book) async {
-    final (catalog, count) = await (
+  Future<void> _restore(SessionRow row, MyBook book) async {
+    final (catalog, next) = await (
       _repo.catalog(),
-      _repo.trackCount(row.id),
+      _repo.nextPosition(row.id),
     ).wait;
-    _position = count;
+    _position = next;
     await _play(row, book, catalog);
     if (row.pausedAt != null) await _audio.pauseAll();
   }

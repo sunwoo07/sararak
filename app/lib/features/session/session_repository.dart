@@ -1,4 +1,5 @@
 import '../../main.dart';
+import '../library/book_repository.dart' as books;
 import '../sound/sound_types.dart';
 
 class SessionRow {
@@ -91,13 +92,19 @@ class SessionRepository {
         'track_id': trackId,
       });
 
-  Future<int> trackCount(String sessionId) async {
-    final rows = await supabase
+  /// 다음 곡 위치. 중간 기록이 실패해 빈칸이 있어도 겹치지 않게 최댓값 + 1.
+  Future<int> nextPosition(String sessionId) async {
+    final row = await supabase
         .from('session_tracks')
         .select('position')
-        .eq('session_id', sessionId);
-    return rows.length;
+        .eq('session_id', sessionId)
+        .order('position', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row == null ? 0 : (row['position'] as int) + 1;
   }
+
+  Future<books.MyBook?> book(String isbn) => books.myBook(isbn);
 
   Future<void> setPaused(
     String id, {
