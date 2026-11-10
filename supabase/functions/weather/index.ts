@@ -1,0 +1,49 @@
+// POST {lat, lon} → {weather}. 실패하면 {weather: null}(앱은 날씨 없이 진행).
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { cellOf, weatherOf } from "./condition.ts";
+
+const KEY = Deno.env.get("OPENWEATHER_API_KEY")!;
+const TTL_MS = 30 * 60 * 1000;
+const admin = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+);
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+Deno.serve(async (req) => {
+  if (!req.headers.get("Authorization")) return json({ error: "unauthorized" }, 401);
+  try {
+    const { lat, lon } = await req.json();
+    if (typeof lat !== "number" || typeof lon !== "number") {
+      return json({ error: "lat, lon required" }, 400);
+    }
+    const cell = cellOf(lat, lon);
+
+    const { data: hit } = await admin.from("weather_cache")
+      .select("weather, fetched_at").eq("cell", cell).maybeSingle();
+    if (hit && Date.now() - Date.parse(hit.fetched_at) < TTL_MS) {
+      return json({ weather: hit.weather });
+    }
+
+    // 칸 중심 좌표로 조회해 정확한 위치를 외부로 보내지 않는다
+    const [cLat, cLon] = cell.split(",").map((x) => Number(x) + 0.05);
+    const qs = new URLSearchParams({ lat: `${cLat}`, lon: `${cLon}`, appid: KEY });
+    const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?${qs}`);
+    if (!res.ok) throw new Error(`openweather ${res.status}`);
+    const id = (await res.json()).weather?.[0]?.id;
+    if (typeof id !== "number") throw new Error("no condition id");
+
+    const weather = weatherOf(id);
+    await admin.from("weather_cache")
+      .upsert({ cell, weather, fetched_at: new Date().toISOString() });
+    return json({ weather });
+  } catch (e) {
+    console.error(e);
+    return json({ weather: null });
+  }
+});
