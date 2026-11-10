@@ -142,10 +142,10 @@ void main() {
     final states = StreamController<ProcessingState>();
     final errors = StreamController<Object>();
     final got = <String>[];
-    withErrors(states.stream, errors.stream).listen(
-      (s) => got.add(s.name),
-      onError: (Object e) => got.add('error'),
-    );
+    withErrors(
+      states.stream,
+      errors.stream,
+    ).listen((s) => got.add(s.name), onError: (Object e) => got.add('error'));
     states.add(ProcessingState.ready);
     states.add(ProcessingState.completed);
     states.add(ProcessingState.completed); // 위치만 바뀐 중복 이벤트
