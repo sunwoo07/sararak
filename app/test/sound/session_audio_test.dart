@@ -137,4 +137,22 @@ void main() {
     await audio.play();
     expect(toggles, 2);
   });
+
+  test('플레이어 오류 스트림이 상태 스트림의 오류로 합쳐지고 같은 상태는 한 번만', () async {
+    final states = StreamController<ProcessingState>();
+    final errors = StreamController<Object>();
+    final got = <String>[];
+    withErrors(states.stream, errors.stream).listen(
+      (s) => got.add(s.name),
+      onError: (Object e) => got.add('error'),
+    );
+    states.add(ProcessingState.ready);
+    states.add(ProcessingState.completed);
+    states.add(ProcessingState.completed); // 위치만 바뀐 중복 이벤트
+    errors.add(Exception('network'));
+    await pumpEventQueue();
+    // 서로 다른 스트림 사이 순서는 보장되지 않으므로 따로 본다
+    expect(got.where((g) => g != 'error'), ['ready', 'completed']);
+    expect(got.where((g) => g == 'error').length, 1);
+  });
 }

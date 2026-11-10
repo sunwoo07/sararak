@@ -36,8 +36,35 @@ class JustAudioPlayer implements Player {
   @override
   Future<void> setLoopMode(LoopMode m) => _p.setLoopMode(m);
   @override
-  Stream<ProcessingState> get processingStateStream =>
-      _p.playbackEventStream.map((e) => e.processingState);
+  Stream<ProcessingState> get processingStateStream => withErrors(
+    _p.playbackEventStream.map((e) => e.processingState),
+    _p.errorStream,
+  );
+}
+
+/// just_audio 0.10은 재생 오류를 playbackEventStream이 아니라 errorStream으로만 보낸다.
+/// 오류를 상태 스트림의 오류로 합치고, 위치만 바뀐 같은 상태 이벤트는 거른다
+/// (completed가 두 번 오면 곡을 건너뛴다).
+Stream<ProcessingState> withErrors(
+  Stream<ProcessingState> states,
+  Stream<Object> errors,
+) {
+  late final StreamController<ProcessingState> out;
+  final subs = <StreamSubscription<Object?>>[];
+  out = StreamController<ProcessingState>.broadcast(
+    onListen: () {
+      subs
+        ..add(states.distinct().listen(out.add, onError: out.addError))
+        ..add(errors.listen(out.addError));
+    },
+    onCancel: () {
+      for (final s in subs) {
+        s.cancel();
+      }
+      subs.clear();
+    },
+  );
+  return out.stream;
 }
 
 /// 음악 목록(차례로, 다 돌면 다시 섞음) + 환경음 1개(반복).
