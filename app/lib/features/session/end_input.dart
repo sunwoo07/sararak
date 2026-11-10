@@ -1,0 +1,57 @@
+import '../library/book_repository.dart';
+import 'session_clock.dart';
+import 'session_repository.dart';
+
+/// 끝내기 화면에 넘기는 값. 오래된 세션 복구로 오면 endedAt이 정해져 있다.
+class EndArgs {
+  const EndArgs({
+    required this.row,
+    required this.book,
+    required this.endedAt,
+    this.trackTitle,
+    this.coverUrl,
+    this.ambientTitle,
+  });
+
+  final SessionRow row;
+  final MyBook book;
+  final DateTime endedAt;
+  final String? trackTitle, coverUrl, ambientTitle;
+
+  Duration get readDuration => readTime(
+    startedAt: row.startedAt,
+    pausedMs: row.pausedMs,
+    pausedAt: row.pausedAt,
+    now: endedAt,
+  );
+}
+
+/// 빈칸, 숫자 아님, 음수는 null. 전체 페이지보다 크면 전체 페이지.
+int? parseEndPage(String text, {int? totalPages}) {
+  final n = int.tryParse(text.trim());
+  if (n == null || n < 0) return null;
+  return totalPages != null && n > totalPages ? totalPages : n;
+}
+
+/// 1분 미만은 지우고, 아니면 저장. 마지막 페이지면 완독 처리.
+Future<void> saveSession({
+  required SessionRepository repo,
+  required SessionRow row,
+  required MyBook book,
+  required DateTime endedAt,
+  int? endPage,
+  bool? liked,
+}) async {
+  final read = readTime(
+    startedAt: row.startedAt,
+    pausedMs: row.pausedMs,
+    pausedAt: row.pausedAt,
+    now: endedAt,
+  );
+  if (read < minSession) return repo.discard(row.id);
+  await repo.finish(row.id, endedAt: endedAt, endPage: endPage, liked: liked);
+  if (endPage == null) return;
+  await repo.setCurrentPage(book.isbn, endPage);
+  final pages = book.pages;
+  if (pages != null && endPage >= pages) await repo.markFinished(book.isbn);
+}

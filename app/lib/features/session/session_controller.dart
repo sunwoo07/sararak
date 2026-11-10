@@ -10,6 +10,7 @@ import '../sound/location_weather.dart';
 import '../sound/matching.dart';
 import '../sound/session_audio.dart';
 import '../sound/sound_types.dart';
+import 'end_input.dart';
 import 'session_repository.dart';
 
 /// main()에서 AudioService.init 결과로 override한다
@@ -154,6 +155,20 @@ class SessionController extends Notifier<SessionState?> {
     if (s == null) return;
     state = s.copyWith(musicOn: !s.musicOn);
     await _audio.setMusicOn(!s.musicOn);
+  }
+
+  /// 끝내기 화면에 넘길 값. 멈춘 상태면 멈춘 시각에 끝난 것으로 본다.
+  EndArgs? endArgs() {
+    final s = state;
+    if (s == null) return null;
+    return EndArgs(
+      row: s.row,
+      book: s.book,
+      endedAt: s.row.pausedAt ?? DateTime.now(),
+      trackTitle: s.track?.title,
+      coverUrl: s.track?.coverUrl,
+      ambientTitle: s.ambientTitle,
+    );
   }
 
   /// 오디오만 멈춘다. 저장은 끝내기 화면에서.

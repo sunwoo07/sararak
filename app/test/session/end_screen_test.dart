@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sararak/features/library/book_repository.dart';
+import 'package:sararak/features/session/end_input.dart';
+import 'package:sararak/features/session/end_screen.dart';
+import 'package:sararak/features/session/session_repository.dart';
+import 'package:sararak/features/sound/sound_types.dart';
+
+Future<List<({int? endPage, bool? liked})>> pumpEnd(
+  WidgetTester tester, {
+  required int minutes,
+  required int prefill,
+}) async {
+  final calls = <({int? endPage, bool? liked})>[];
+  final now = DateTime.now();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: EndScreen(
+        args: EndArgs(
+          row: SessionRow(
+            id: 's',
+            isbn: 'i',
+            startedAt: now.subtract(Duration(minutes: minutes)),
+            mood: Mood.calm,
+            dayPart: DayPart.night,
+            ambientKey: 'rain',
+          ),
+          book: MyBook(isbn: 'i', title: 'T', pages: 280, currentPage: prefill),
+          endedAt: now,
+          trackTitle: 'Low Cello No.3',
+          ambientTitle: '빗소리',
+        ),
+        onSave: ({endPage, liked}) async {
+          calls.add((endPage: endPage, liked: liked));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        },
+      ),
+    ),
+  );
+  return calls;
+}
+
+void main() {
+  testWidgets('읽은 시간과 미리 채운 페이지를 보여준다', (tester) async {
+    await pumpEnd(tester, minutes: 42, prefill: 120);
+    expect(find.text('42분'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '120'), findsOneWidget);
+    expect(find.textContaining('280'), findsOneWidget);
+  });
+
+  testWidgets('건너뛰기는 시간만 저장하고 페이지와 평가는 비운다', (tester) async {
+    final calls = await pumpEnd(tester, minutes: 42, prefill: 120);
+    await tester.tap(find.byIcon(Icons.thumb_up));
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    expect(calls.single, (endPage: null, liked: null));
+  });
+
+  testWidgets('저장은 입력값과 좋아요를 보낸다', (tester) async {
+    final calls = await pumpEnd(tester, minutes: 42, prefill: 120);
+    await tester.enterText(find.byType(TextField), '158');
+    await tester.tap(find.byIcon(Icons.thumb_up));
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(calls.single, (endPage: 158, liked: true));
+  });
+
+  testWidgets('좋아요를 다시 누르면 해제', (tester) async {
+    final calls = await pumpEnd(tester, minutes: 42, prefill: 120);
+    await tester.tap(find.byIcon(Icons.thumb_down));
+    await tester.tap(find.byIcon(Icons.thumb_down));
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(calls.single, (endPage: 120, liked: null));
+  });
+
+  testWidgets('저장을 두 번 눌러도 한 번만 저장', (tester) async {
+    final calls = await pumpEnd(tester, minutes: 42, prefill: 120);
+    await tester.tap(find.text('저장'));
+    await tester.pump();
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(calls.length, 1);
+  });
+}

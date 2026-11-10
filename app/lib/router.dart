@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'features/auth/login_screen.dart';
 import 'features/library/add_book_screen.dart';
 import 'features/library/temp_home_screen.dart';
+import 'features/session/end_input.dart';
+import 'features/session/end_screen.dart';
 import 'features/session/session_screen.dart';
 import 'main.dart';
 
@@ -22,6 +24,11 @@ final router = GoRouter(
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     GoRoute(path: '/', builder: (_, _) => const TempHomeScreen()),
     GoRoute(path: '/add', builder: (_, _) => const AddBookScreen()),
+    // '/session/:isbn'보다 먼저 와야 'end'가 isbn으로 잡히지 않는다
+    GoRoute(
+      path: '/session/end',
+      builder: (_, state) => EndRoute(args: state.extra as EndArgs?),
+    ),
     GoRoute(
       path: '/session/:isbn',
       builder: (_, state) => SessionScreen(isbn: state.pathParameters['isbn']!),
