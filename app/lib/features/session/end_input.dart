@@ -49,7 +49,13 @@ Future<void> saveSession({
     now: endedAt,
   );
   if (read < minSession) return repo.discard(row.id);
-  await repo.finish(row.id, endedAt: endedAt, endPage: endPage, liked: liked);
+  await repo.finish(
+    row.id,
+    endedAt: endedAt,
+    pausedMs: row.pausedMs,
+    endPage: endPage,
+    liked: liked,
+  );
   if (endPage == null) return;
   await repo.setCurrentPage(book.isbn, endPage);
   final pages = book.pages;
