@@ -176,7 +176,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () => context.push('/session/end'),
+                    onPressed: () async {
+                      final args = c.endArgs();
+                      await c.stop();
+                      if (context.mounted) {
+                        context.go('/session/end', extra: args);
+                      }
+                    },
                     child: const Text('읽기 끝내기'),
                   ),
                 ),
