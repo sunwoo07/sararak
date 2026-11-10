@@ -1,0 +1,171 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../library/book_repository.dart';
+import '../sound/location_weather.dart';
+import '../sound/matching.dart';
+import '../sound/session_audio.dart';
+import '../sound/sound_types.dart';
+import 'session_repository.dart';
+
+/// main()에서 AudioService.init 결과로 override한다
+final sessionAudioProvider = Provider<SessionAudio>(
+  (ref) => throw UnimplementedError('main에서 override'),
+);
+final sessionRepositoryProvider = Provider((ref) => const SessionRepository());
+
+class SessionState {
+  const SessionState({
+    required this.row,
+    required this.book,
+    this.track,
+    this.ambientTitle,
+    this.musicOn = true,
+    this.hasMusic = true,
+  });
+
+  final SessionRow row;
+  final MyBook book;
+  final Track? track;
+  final String? ambientTitle;
+  final bool musicOn, hasMusic;
+  bool get paused => row.pausedAt != null;
+
+  SessionState copyWith({
+    SessionRow? row,
+    Track? track,
+    bool? musicOn,
+    bool clearTrack = false,
+  }) => SessionState(
+    row: row ?? this.row,
+    book: book,
+    track: clearTrack ? null : track ?? this.track,
+    ambientTitle: ambientTitle,
+    musicOn: musicOn ?? this.musicOn,
+    hasMusic: hasMusic,
+  );
+}
+
+final sessionControllerProvider =
+    NotifierProvider<SessionController, SessionState?>(SessionController.new);
+
+class SessionController extends Notifier<SessionState?> {
+  final _rng = Random();
+  StreamSubscription<Track?>? _sub;
+  int _position = 0;
+
+  SessionAudio get _audio => ref.read(sessionAudioProvider);
+  SessionRepository get _repo => ref.read(sessionRepositoryProvider);
+
+  @override
+  SessionState? build() => null;
+
+  Future<void> begin(MyBook book) async {
+    final now = DateTime.now();
+    final part = dayPartOf(now);
+    final (weather, ratings, catalog, rules) = await (
+      currentWeather(),
+      _repo.myRatings(),
+      _repo.catalog(),
+      _loadRules(),
+    ).wait;
+    final scores = rules.score(
+      book.genre ?? Genre.literature,
+      weather,
+      part,
+      ratingWeights(ratings),
+    );
+    final mood = pickMood(scores, _rng);
+    final ambientKey = pickAmbient(weather, part, _rng);
+    final row = await _repo.createSession(
+      isbn: book.isbn,
+      startPage: book.currentPage,
+      mood: mood,
+      weather: weather,
+      part: part,
+      ambientKey: ambientKey,
+    );
+    _position = 0;
+    await _play(row, book, catalog);
+  }
+
+  /// 앱이 꺼졌다 다시 열린 세션: 같은 무드와 환경음으로 새 목록
+  Future<void> restore(SessionRow row, MyBook book) async {
+    final (catalog, count) = await (
+      _repo.catalog(),
+      _repo.trackCount(row.id),
+    ).wait;
+    _position = count;
+    await _play(row, book, catalog);
+    if (row.pausedAt != null) await _audio.pauseAll();
+  }
+
+  Future<void> _play(SessionRow row, MyBook book, List<Track> catalog) async {
+    final playlist = buildPlaylist(catalog, row.mood, _rng);
+    final ambients = catalog
+        .where((t) => t.kind == 'ambient' && t.moods.contains(row.ambientKey))
+        .toList();
+    final ambient = ambients.isEmpty
+        ? null
+        : ambients[_rng.nextInt(ambients.length)];
+    state = SessionState(
+      row: row,
+      book: book,
+      ambientTitle: ambient?.title,
+      hasMusic: playlist.isNotEmpty,
+    );
+    await _sub?.cancel();
+    _sub = _audio.currentTrack.listen((t) {
+      if (state == null) return;
+      state = state!.copyWith(track: t, clearTrack: t == null);
+      // 기록 실패는 재생을 막지 않는다
+      if (t != null) _repo.appendTrack(row.id, _position++, t.id).ignore();
+    });
+    await _audio.start(playlist, ambient);
+  }
+
+  Future<void> togglePause() async {
+    final s = state;
+    if (s == null) return;
+    final now = DateTime.now();
+    final r = s.row;
+    final next = r.pausedAt == null
+        ? r.copyWith(pausedMs: r.pausedMs, pausedAt: now)
+        : r.copyWith(
+            pausedMs: r.pausedMs + now.difference(r.pausedAt!).inMilliseconds,
+            pausedAt: null,
+          );
+    state = s.copyWith(row: next);
+    next.pausedAt == null ? await _audio.resumeAll() : await _audio.pauseAll();
+    await _repo.setPaused(
+      r.id,
+      pausedAt: next.pausedAt,
+      pausedMs: next.pausedMs,
+    );
+  }
+
+  Future<void> toggleMusic() async {
+    final s = state;
+    if (s == null) return;
+    state = s.copyWith(musicOn: !s.musicOn);
+    await _audio.setMusicOn(!s.musicOn);
+  }
+
+  /// 오디오만 멈춘다. 저장은 끝내기 화면에서.
+  Future<void> stop() async {
+    await _sub?.cancel();
+    _sub = null;
+    await _audio.stopAll();
+    state = null;
+  }
+
+  static SoundRules? _rules;
+  static Future<SoundRules> _loadRules() async =>
+      _rules ??= SoundRules.fromJson(
+        jsonDecode(await rootBundle.loadString('assets/sound_rules.json')),
+      );
+}
