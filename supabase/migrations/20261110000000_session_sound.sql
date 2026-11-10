@@ -1,6 +1,7 @@
 -- 세션 소리 기록, 페이지 범위, 일시정지, 날씨 캐시
 
 alter table public.books add column pages int check (pages > 0);
+alter table public.books add column link text;  -- YES24 상품 상세 (출처 연결 의무)
 alter table public.tracks add column cover_url text;
 alter table public.user_books add column current_page int not null default 0 check (current_page >= 0);
 

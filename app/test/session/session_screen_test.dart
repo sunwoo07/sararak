@@ -108,4 +108,9 @@ void main() {
     await pumpSession(tester);
     expect(find.textContaining('00:42:'), findsOneWidget);
   });
+
+  testWidgets('책 정보 출처로 예스24를 표기한다', (tester) async {
+    await pumpSession(tester);
+    expect(find.textContaining('예스24'), findsOneWidget);
+  });
 }

@@ -97,6 +97,7 @@ class _TempHomeScreenState extends ConsumerState<TempHomeScreen> {
           if (books.isEmpty) return const Center(child: Text('책을 추가해 보세요'));
           return ListView(
             children: [
+              const ListTile(dense: true, title: Text('도서 정보 제공: 예스24')),
               for (final b in books)
                 ListTile(
                   leading: b.coverUrl == null
