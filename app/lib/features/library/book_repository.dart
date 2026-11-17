@@ -57,13 +57,13 @@ class MyBook {
     return MyBook(
       isbn: r['isbn'] as String,
       title: b['title'] as String,
-      addedAt: DateTime.parse(r['created_at'] as String),
+      addedAt: DateTime.parse(r['created_at'] as String).toLocal(),
       author: b['author'] as String?,
       coverUrl: b['cover_url'] as String?,
       pages: b['pages'] as int?,
       genre: Genre.fromKey((r['genre'] ?? b['genre']) as String?),
       currentPage: r['current_page'] as int? ?? 0,
-      finishedAt: finished == null ? null : DateTime.parse(finished),
+      finishedAt: finished == null ? null : DateTime.parse(finished).toLocal(),
     );
   }
 }
@@ -96,11 +96,13 @@ Future<void> addBook(String isbn, {required Genre genre}) async {
 
 /// 읽는 중과 완독 전부. 정렬은 화면이 한다.
 Future<List<MyBook>> myBooks() async {
-  final rows = await supabase.from('user_books').select(myBookColumns);
-  final sessions = await supabase
-      .from('reading_sessions')
-      .select('isbn, ended_at')
-      .not('ended_at', 'is', null);
+  final (rows, sessions) = await (
+    supabase.from('user_books').select(myBookColumns),
+    supabase
+        .from('reading_sessions')
+        .select('isbn, ended_at')
+        .not('ended_at', 'is', null),
+  ).wait;
   return withLastRead(rows.map(MyBook.fromRow).toList(), [
     for (final s in sessions)
       (

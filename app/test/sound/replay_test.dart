@@ -255,6 +255,31 @@ void main() {
       expect(music.playing, isFalse);
     });
 
+    testWidgets('재생 중인 버튼은 스크롤로 멀어져도 유지된다', (t) async {
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            home: Scaffold(
+              body: ListView(
+                children: [
+                  ReplayButton(session: session('s1')),
+                  for (var i = 0; i < 50; i++) const SizedBox(height: 100),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.byIcon(Icons.play_arrow));
+      await t.pump();
+      await t.drag(find.byType(ListView), const Offset(0, -3000));
+      await t.pump();
+      expect(find.byType(ReplayButton, skipOffstage: false), findsOneWidget);
+      expect(c.read(replayProvider)?.sessionId, 's1');
+      expect(music.playing, isTrue);
+    });
+
     testWidgets('앱이 백그라운드로 가면 재생을 멈춘다', (t) async {
       await t.pumpWidget(app(session('s1')));
       await t.tap(find.byIcon(Icons.play_arrow));

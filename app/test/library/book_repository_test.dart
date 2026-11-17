@@ -33,4 +33,15 @@ void main() {
     ]);
     expect(r.map((b) => b.isbn), ['read5', 'read1', 'new-add', 'old-add']);
   });
+
+  test('fromRow는 모든 시각을 현지 시각으로 읽는다', () {
+    final b = MyBook.fromRow({
+      'isbn': 'A',
+      'created_at': '2026-11-17T10:00:00Z',
+      'finished_at': '2026-11-17T11:00:00Z',
+      'books': {'title': 'T'},
+    });
+    expect(b.addedAt.isUtc, isFalse);
+    expect(b.finishedAt!.isUtc, isFalse);
+  });
 }
