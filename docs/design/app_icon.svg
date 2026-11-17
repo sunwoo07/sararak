@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- 사라락 앱 아이콘: 책 표지 뒤로 LP가 반쯤 나온 모습(독서 세션 화면과 같은 구도) -->
+  <rect id="bg" width="1024" height="1024" fill="#F6F2EA"/>
+  <g id="mark">
+    <circle cx="562" cy="557" r="250" fill="#1A1714"/>
+    <circle cx="562" cy="557" r="205" fill="none" stroke="#3A342C" stroke-width="6"/>
+    <circle cx="562" cy="557" r="165" fill="none" stroke="#3A342C" stroke-width="6"/>
+    <circle cx="562" cy="557" r="84" fill="#D9A441"/>
+    <circle cx="562" cy="557" r="14" fill="#F6F2EA"/>
+    <rect x="212" y="217" width="300" height="450" rx="18" fill="#A84E36"/>
+    <rect x="212" y="217" width="34" height="450" rx="12" fill="#8C3F2B"/>
+    <rect x="228" y="217" width="18" height="450" fill="#8C3F2B"/>
+    <rect x="292" y="312" width="160" height="14" rx="7" fill="#F6F2EA" opacity="0.85"/>
+    <rect x="292" y="346" width="104" height="14" rx="7" fill="#F6F2EA" opacity="0.55"/>
+  </g>
+</svg>
