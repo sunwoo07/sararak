@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/library/add_book_screen.dart';
 import 'package:sararak/features/library/book_repository.dart';
+import 'package:sararak/features/library/manual_book_screen.dart';
 import 'package:sararak/features/sound/sound_types.dart';
 
 const _hit = BookHit(
@@ -104,5 +105,36 @@ void main() {
     expect(args, ('없는책', Genre.mystery));
     expect(find.byType(AddBookScreen), findsNothing);
     expect(find.text('열기'), findsOneWidget);
+  });
+
+  testWidgets('스캔한 책이 YES24에 없으면 안내와 직접 입력', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddBookScreen(
+          scan: (_) async => '9788936434120',
+          lookup: (_) async => null,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.qr_code_scanner));
+    await tester.pumpAndSettle();
+    expect(find.text('YES24에 없는 책이에요'), findsOneWidget);
+    await tester.tap(find.text('직접 입력'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ManualBookScreen), findsOneWidget);
+  });
+
+  testWidgets('스캔한 책을 찾으면 장르를 묻는다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddBookScreen(
+          scan: (_) async => _hit.isbn,
+          lookup: (_) async => _hit,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.qr_code_scanner));
+    await tester.pumpAndSettle();
+    expect(find.text('어떤 분위기의 책인가요?'), findsOneWidget);
   });
 }
