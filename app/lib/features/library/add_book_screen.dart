@@ -14,9 +14,12 @@ Future<Genre?> askGenre(BuildContext context) => showModalBottomSheet<Genre>(
     child: ListView(
       shrinkWrap: true,
       children: [
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('어떤 분위기의 책인가요?', style: TextStyle(fontSize: 16)),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            '어떤 분위기의 책인가요?',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
         for (final g in Genre.values)
           ListTile(

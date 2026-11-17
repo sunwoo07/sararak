@@ -23,6 +23,11 @@ abstract final class Palette {
   static const vinyl = Color(0xFF1A1714); // LP 판, 라이트와 다크 공통
 }
 
+/// 표지와 LP만 갖는 그림자(docs/design/DESIGN.md)
+const coverShadow = [
+  BoxShadow(color: Color(0x2E000000), blurRadius: 12, offset: Offset(0, 4)),
+];
+
 ThemeData _build(Brightness b) {
   final light = b == Brightness.light;
   final scheme = ColorScheme.fromSeed(seedColor: Palette.ribbon, brightness: b)

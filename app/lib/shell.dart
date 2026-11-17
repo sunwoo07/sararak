@@ -84,11 +84,21 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 }
 
+// 선택된 탭은 채운 아이콘, 나머지는 외곽선
 const _destinations = {
-  '/library': NavigationDestination(icon: Icon(Icons.menu_book), label: '서재'),
-  '/': NavigationDestination(icon: Icon(Icons.home), label: '홈'),
+  '/library': NavigationDestination(
+    icon: Icon(Icons.menu_book_outlined),
+    selectedIcon: Icon(Icons.menu_book),
+    label: '서재',
+  ),
+  '/': NavigationDestination(
+    icon: Icon(Icons.home_outlined),
+    selectedIcon: Icon(Icons.home),
+    label: '홈',
+  ),
   '/records': NavigationDestination(
-    icon: Icon(Icons.calendar_month),
+    icon: Icon(Icons.calendar_month_outlined),
+    selectedIcon: Icon(Icons.calendar_month),
     label: '기록',
   ),
 };

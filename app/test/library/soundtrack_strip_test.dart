@@ -29,7 +29,7 @@ void main() {
     );
     expect(boxes, findsNWidgets(2));
     for (final e in boxes.evaluate()) {
-      expect(t.getSize(find.byWidget(e.widget)).height, 16);
+      expect(t.getSize(find.byWidget(e.widget)).height, 12);
     }
   });
 }

@@ -27,7 +27,14 @@ class ReasonIcons extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
-        children: [for (final i in icons) Icon(i, size: 16)],
+        children: [
+          for (final i in icons)
+            Icon(
+              i,
+              size: 16,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+        ],
       ),
     );
   }

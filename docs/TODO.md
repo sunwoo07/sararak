@@ -25,20 +25,13 @@
 - 환경음: `docs/tracks/ambient-candidates.md`의 CC0 후보(키마다 3개, ★ 추천)를 듣고 골라 Freesound에서 받아 같은 문서 끝 순서대로 등록. 키 6개(`rain` `fireplace` `wind` `cafe` `birds` `crickets`) 모두 최소 하나.
 - 연주곡: 2곡뿐인 무드(bright, dark, dreamy, epic, focus, tense, wonder)부터 무드마다 3곡 이상. 곡 고르는 기준은 `docs/PROJECT.md` "음원".
 
-## 3. 디자인 정리
+## 3. 알려진 한계 (급하지 않음)
 
-- `docs/design/DESIGN.md` 끝 "고칠 곳": 화면 파일에 남은 하드코딩 색과 크기를 명세 값으로.
-- 하단 탭(NavigationBar)과 서재 상단 탭(TabBar)은 테마로 Android 기본 클릭음을 끌 수 없어, 시스템 터치음을 켠 기기에서 효과음과 겹친다. 위젯에서 막을지 실기기에서 듣고 정한다.
-
-## 4. 알려진 한계 (급하지 않음)
-
-- 바코드로 찾은 책은 `book` 함수를 두 번 부른다(조회, 등록).
-- 직접 입력에서 `user_books` 저장이 실패한 뒤 다시 시도하면 본인만 보이는 빈 `books` 행이 남을 수 있다.
-- 앱을 켠 채 자정을 넘기면 홈과 기록의 오늘 표시가 바로 바뀌지 않는다.
+- 하단 탭(NavigationBar)과 서재 상단 탭(TabBar)은 테마로 Android 기본 클릭음을 끌 수 없어, 시스템 터치음을 켠 기기에서 효과음과 겹칠 수 있다. 실기기에서 듣고 정한다.
 - `app/lib/shell.dart`의 `ref.exists`는 폐기 경고를 무시해 둔 상태. riverpod이 `provider.exist`를 공개하면 바꾼다.
 - Orca가 남긴 잠긴 워크트리 `/Users/sunwoo/orca/workspaces/.orca-preparing/…`(예전 main). Orca에서 안 보이면 `git worktree remove --force`.
 
-## 5. 소셜 로그인 provider 등록
+## 4. 소셜 로그인 provider 등록
 
 앱 코드는 준비되어 있다(`app/lib/features/auth/login_screen.dart`). 대시보드에 키를 넣으면 동작한다.
 
