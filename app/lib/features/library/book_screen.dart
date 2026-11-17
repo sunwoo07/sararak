@@ -315,7 +315,8 @@ class _BookScreenState extends ConsumerState<BookScreen> {
               Expanded(
                 child: FilledButton(
                   onPressed: () => context.push('/session/${b.isbn}'),
-                  child: const Text('이어 읽기'),
+                  // 끝낸 세션이 없는 책은 처음 읽는 것
+                  child: Text(stats.count == 0 ? '처음 읽기' : '이어 읽기'),
                 ),
               ),
               Expanded(
