@@ -1,9 +1,171 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-class LibraryScreen extends StatelessWidget {
-  const LibraryScreen({super.key});
+import '../../core/widgets/book_cover.dart';
+import '../../core/widgets/yes24_credit.dart';
+import 'book_repository.dart';
+import 'library_data.dart';
+
+/// 전체 페이지를 모르면 null, 알면 0~1로 자른 진행률
+double? progressValue(MyBook b) =>
+    b.pages == null ? null : (b.currentPage / b.pages!).clamp(0.0, 1.0);
+
+/// 조회 실패 때 가운데 버튼. 서재와 책 상세가 함께 쓴다.
+class ReloadButton extends StatelessWidget {
+  const ReloadButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: Text('서재')));
+  Widget build(BuildContext context) => Center(
+    child: FilledButton(onPressed: onPressed, child: const Text('다시 불러오기')),
+  );
+}
+
+class LibraryScreen extends StatefulWidget {
+  const LibraryScreen({super.key, this.loadBooks = myBooks});
+
+  final Future<List<MyBook>> Function() loadBooks;
+
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  late Future<List<MyBook>> _books = widget.loadBooks();
+
+  void _reload() => setState(() {
+    _books = widget.loadBooks();
+  });
+
+  Future<void> _push(String path) async {
+    await context.push(path);
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 2,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('서재'),
+        bottom: const TabBar(
+          tabs: [
+            Tab(text: '읽는 중'),
+            Tab(text: '완독'),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _push('/add'),
+        child: const Icon(Icons.add),
+      ),
+      body: FutureBuilder(
+        future: _books,
+        builder: (context, snap) {
+          if (snap.hasError) return ReloadButton(onPressed: _reload);
+          final books = snap.data;
+          if (books == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return TabBarView(
+            children: [
+              _Grid(
+                books: sortReading(books),
+                empty: '책을 추가해 보세요',
+                progress: true,
+                onOpen: (b) => _push('/book/${b.isbn}'),
+              ),
+              _Grid(
+                books: sortFinished(books),
+                empty: '아직 다 읽은 책이 없어요',
+                progress: false,
+                onOpen: (b) => _push('/book/${b.isbn}'),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class _Grid extends StatelessWidget {
+  const _Grid({
+    required this.books,
+    required this.empty,
+    required this.progress,
+    required this.onOpen,
+  });
+
+  final List<MyBook> books;
+  final String empty;
+  final bool progress;
+  final void Function(MyBook) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return CustomScrollView(
+      slivers: [
+        if (books.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: Text(empty)),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.5,
+              ),
+              itemCount: books.length,
+              itemBuilder: (context, i) {
+                final b = books[i];
+                final p = progress ? progressValue(b) : null;
+                return InkWell(
+                  onTap: () => onOpen(b),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LayoutBuilder(
+                        builder: (_, c) =>
+                            BookCover(url: b.coverUrl, width: c.maxWidth),
+                      ),
+                      if (p != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: LinearProgressIndicator(
+                            value: p,
+                            minHeight: 2,
+                          ),
+                        ),
+                      Text(
+                        b.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: small,
+                      ),
+                      Text(
+                        b.author ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: small,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        const SliverToBoxAdapter(
+          child: Padding(padding: EdgeInsets.all(16), child: Yes24Credit()),
+        ),
+      ],
+    );
+  }
 }
