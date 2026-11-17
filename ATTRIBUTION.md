@@ -24,3 +24,7 @@ CC0 음원도 출처를 남겨두면 좋다. NC 음원은 쓰지 않는다.
 - "Wallpaper" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 
 ## 환경음
+
+## 효과음
+
+- `app/assets/sfx/tap.wav`: 버튼 효과음. 외부 음원 없이 직접 합성(필터를 거친 백색 잡음, 0.09초, 22.05kHz 모노). 프로젝트 코드와 같이 MIT.
