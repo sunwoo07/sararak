@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:sararak/core/widgets/lp_disc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sararak/features/library/book_repository.dart';
+import 'package:sararak/features/library/book_screen.dart';
+import 'package:sararak/features/session/session_controller.dart';
+import 'package:sararak/features/session/session_repository.dart';
+import 'package:sararak/features/sound/sound_types.dart';
+
+MyBook book({DateTime? finished}) => MyBook(
+  isbn: 'A',
+  title: '제목',
+  author: '저자',
+  addedAt: DateTime(2026),
+  finishedAt: finished,
+);
+
+PastSession past({bool? liked}) => PastSession(
+  id: 's',
+  isbn: 'A',
+  startedAt: DateTime(2026, 1, 1, 10),
+  endedAt: DateTime(2026, 1, 1, 11),
+  pausedMs: 0,
+  mood: Mood.calm,
+  dayPart: DayPart.day,
+  ambientKey: 'rain',
+  trackCount: 0,
+  liked: liked,
+);
+
+class _Open extends SessionController {
+  @override
+  SessionState? build() => SessionState(
+    row: SessionRow(
+      id: 'o',
+      isbn: 'A',
+      startedAt: DateTime(2026),
+      mood: Mood.calm,
+      dayPart: DayPart.day,
+      ambientKey: 'rain',
+    ),
+    book: book(),
+  );
+}
+
+Future<void> pump(
+  WidgetTester t, {
+  MyBook? b,
+  List<PastSession> sessions = const [],
+  bool open = false,
+}) async {
+  await t.pumpWidget(
+    ProviderScope(
+      overrides: [if (open) sessionControllerProvider.overrideWith(_Open.new)],
+      child: MaterialApp(
+        home: BookScreen(
+          isbn: 'A',
+          loadBook: () async => b ?? book(),
+          loadSessions: () async => sessions,
+        ),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('책 상세: 세션이 없으면 사운드트랙 제목이 없다', (t) async {
+    await pump(t);
+    expect(find.text('이 책의 사운드트랙'), findsNothing);
+    expect(find.text('읽는 중'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 세션이 있으면 상태 줄과 사운드트랙', (t) async {
+    await pump(t, sessions: [past()]);
+    expect(find.text('읽는 중 | 세션 1회 | 총 1시간'), findsOneWidget);
+    expect(find.text('이 책의 사운드트랙'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 좋아요 세션이 없으면 대표 소리 없음', (t) async {
+    await pump(t, sessions: [past(liked: false)]);
+    expect(find.byType(LpDisc), findsNothing);
+  });
+
+  testWidgets('책 상세: 열린 세션의 책이면 책 삭제가 비활성', (t) async {
+    await pump(t, open: true);
+    await t.tap(find.byType(PopupMenuButton<String>));
+    await t.pumpAndSettle();
+    final item = t.widget<PopupMenuItem<String>>(
+      find.widgetWithText(PopupMenuItem<String>, '책 삭제'),
+    );
+    expect(item.enabled, isFalse);
+  });
+
+  testWidgets('책 상세: 완독 책에는 이어 읽기가 없다', (t) async {
+    await pump(t, b: book(finished: DateTime(2026, 2)));
+    expect(find.text('이어 읽기'), findsNothing);
+    expect(find.text('별점 남기기'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 읽는 중이면 이어 읽기와 완독 처리', (t) async {
+    await pump(t);
+    expect(find.text('이어 읽기'), findsOneWidget);
+    expect(find.text('완독 처리'), findsOneWidget);
+  });
+}
