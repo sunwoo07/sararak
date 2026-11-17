@@ -72,6 +72,9 @@ void main() {
     );
     expect(find.text('고요한 피아노'), findsOneWidget);
     expect(find.text('책 제목'), findsOneWidget);
+    // 화면 아래쪽에 낮게 붙는다
+    expect(t.getSize(find.byType(NowPlayingBar)).height, lessThan(80));
+    expect(t.getTopLeft(find.text('고요한 피아노')).dy, greaterThan(500));
     await t.tap(find.text('책 제목'));
     await t.pumpAndSettle();
     expect(find.text('세션 A'), findsOneWidget);

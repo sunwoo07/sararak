@@ -38,6 +38,8 @@ class NowPlayingBar extends ConsumerWidget {
                   ),
                   Expanded(
                     child: Column(
+                      // 하단 자리는 높이 제한이 없어 min이 아니면 화면 위까지 늘어난다
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
