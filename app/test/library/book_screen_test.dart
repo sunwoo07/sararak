@@ -168,8 +168,14 @@ void main() {
     expect(find.text('별점 남기기'), findsOneWidget);
   });
 
-  testWidgets('책 상세: 읽는 중이면 이어 읽기와 완독 처리', (t) async {
+  testWidgets('책 상세: 세션이 없는 책은 처음 읽기', (t) async {
     await pump(t);
+    expect(find.text('처음 읽기'), findsOneWidget);
+    expect(find.text('이어 읽기'), findsNothing);
+  });
+
+  testWidgets('책 상세: 읽은 적 있으면 이어 읽기와 완독 처리', (t) async {
+    await pump(t, sessions: [past()]);
     expect(find.text('이어 읽기'), findsOneWidget);
     expect(find.text('완독 처리'), findsOneWidget);
   });
