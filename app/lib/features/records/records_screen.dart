@@ -79,9 +79,11 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
           child: FutureBuilder(
             future: _data,
             builder: (context, snap) {
-              final data = snap.data;
+              // FutureBuilder는 새 future를 기다리는 동안 이전 data/error를 들고 있다
+              final done = snap.connectionState == ConnectionState.done;
+              final data = done ? snap.data : null;
               final Widget body;
-              if (snap.hasError) {
+              if (done && snap.hasError) {
                 body = Center(
                   child: TextButton(
                     onPressed: _reload,
