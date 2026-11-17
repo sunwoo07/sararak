@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,9 +88,15 @@ void main() {
     await t.fling(find.text('일'), const Offset(-300, 0), 1000); // 다음 달 쪽
     await t.pump();
     expect(find.text('2026년 11월'), findsOneWidget);
-    await t.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+    await t.fling(find.text('일'), const Offset(300, 0), 1000); // 이전 달 쪽
     await t.pump();
+    await t.pump();
+    expect(find.text('2026년 10월'), findsOneWidget);
     expect(t.widget<IconButton>(next).onPressed, isNotNull);
+    await t.fling(find.text('일'), const Offset(-300, 0), 1000);
+    await t.pump();
+    await t.pump();
+    expect(find.text('2026년 11월'), findsOneWidget);
   });
 
   testWidgets('이전 달로 가면 선택이 지워지고 그 달 범위로 다시 조회', (t) async {
@@ -109,5 +117,42 @@ void main() {
     await t.pump();
     expect(find.text('이날은 읽은 기록이 없어요'), findsOneWidget);
     expect(find.text('나의 책'), findsNothing);
+  });
+
+  testWidgets('달을 옮기는 동안은 이전 달 데이터 대신 로딩을 보인다', (t) async {
+    final gate = Completer<List<PastSession>>();
+    var calls = 0;
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          replayPlayersProvider.overrideWithValue((
+            music: FakePlayer(),
+            ambient: FakePlayer(),
+          )),
+          sessionControllerProvider.overrideWith(NoSession.new),
+        ],
+        child: MaterialApp(
+          home: RecordsScreen(
+            now: () => today,
+            loadBooks: () async => [
+              MyBook(isbn: 'A', title: '나의 책', addedAt: DateTime(2026)),
+            ],
+            loadSessions: (from, to) async => ++calls == 1
+                ? [sess('s1', DateTime(2026, 11, 17, 9))]
+                : gate.future,
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.text('나의 책'), findsOneWidget);
+    await t.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+    await t.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('나의 책'), findsNothing);
+    gate.complete([]);
+    await t.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }
