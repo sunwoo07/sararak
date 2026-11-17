@@ -4,6 +4,7 @@ import '../sound/sound_types.dart';
 import 'book_repository.dart';
 import 'book_repository.dart' as repo;
 import 'manual_book_screen.dart';
+import 'scan_screen.dart';
 
 /// 도서 API가 장르를 주지 않으므로 항상 사용자가 고른다
 Future<Genre?> askGenre(BuildContext context) => showModalBottomSheet<Genre>(
@@ -28,12 +29,18 @@ Future<Genre?> askGenre(BuildContext context) => showModalBottomSheet<Genre>(
   ),
 );
 
+Future<String?> _scan(BuildContext context) =>
+    Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const ScanScreen()));
+
 class AddBookScreen extends StatefulWidget {
   const AddBookScreen({
     super.key,
     this.search = repo.searchBooks,
     this.add = repo.addBook,
     this.addManual = repo.addManualBook,
+    this.scan = _scan,
+    this.lookup = repo.lookupIsbn,
   });
 
   final Future<List<BookHit>> Function(String q) search;
@@ -45,6 +52,8 @@ class AddBookScreen extends StatefulWidget {
     required Genre genre,
   })
   addManual;
+  final Future<String?> Function(BuildContext) scan;
+  final Future<BookHit?> Function(String isbn) lookup;
 
   @override
   State<AddBookScreen> createState() => _AddBookScreenState();
@@ -92,6 +101,43 @@ class _AddBookScreenState extends State<AddBookScreen> {
     });
   }
 
+  void _manual(String? title) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          ManualBookScreen(initialTitle: title, add: widget.addManual),
+    ),
+  );
+
+  Future<void> _scanIsbn() async {
+    final isbn = await widget.scan(context);
+    if (isbn == null || !mounted) return;
+    BookHit? hit;
+    var ok = false;
+    await _run(() async {
+      hit = await widget.lookup(isbn);
+      ok = true;
+    });
+    if (!ok || !mounted) return;
+    if (hit != null) return _pick(hit!);
+    final manual = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('YES24에 없는 책이에요'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('닫기'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('직접 입력'),
+          ),
+        ],
+      ),
+    );
+    if (manual == true) _manual(null);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -103,9 +149,14 @@ class _AddBookScreenState extends State<AddBookScreen> {
             child: TextField(
               autofocus: true,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: '제목이나 저자로 검색',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.qr_code_scanner),
+                  tooltip: '바코드로 찾기',
+                  onPressed: _busy ? null : _scanIsbn,
+                ),
               ),
               onSubmitted: _search,
             ),
@@ -126,14 +177,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
                   ),
                 if (_lastQuery != null)
                   TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ManualBookScreen(
-                          initialTitle: _lastQuery,
-                          add: widget.addManual,
-                        ),
-                      ),
-                    ),
+                    onPressed: () => _manual(_lastQuery),
                     child: const Text('찾는 책이 없나요? 직접 입력'),
                   ),
               ],
