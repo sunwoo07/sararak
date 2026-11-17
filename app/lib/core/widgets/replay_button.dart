@@ -54,16 +54,13 @@ class _ReplayButtonState extends ConsumerState<ReplayButton>
 
   // 재생 중인 카드는 스크롤로 캐시에서 밀려나도 dispose되지 않게 붙들어 둔다
   @override
-  bool get wantKeepAlive => _playing;
-  bool _playing = false;
+  bool get wantKeepAlive =>
+      ref.read(replayProvider)?.sessionId == widget.session.id;
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen(replayProvider, (_, next) {
-      _playing = next?.sessionId == widget.session.id;
-      updateKeepAlive();
-    });
+    ref.listen(replayProvider, (_, _) => updateKeepAlive());
     if (widget.session.trackCount == 0) return const SizedBox.shrink();
     final playing = ref.watch(replayProvider)?.sessionId == widget.session.id;
     final sessionOpen = ref.watch(sessionControllerProvider) != null;
