@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/library/library_screen.dart';
 
@@ -73,5 +74,32 @@ void main() {
     await t.tap(find.text('다시 불러오기'));
     await t.pumpAndSettle();
     expect(find.text('책1'), findsOneWidget);
+  });
+
+  testWidgets('서재: go로 돌아오면 다시 읽는다', (t) async {
+    var loads = 0;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/library',
+          builder: (_, _) => LibraryScreen(
+            loadBooks: () async {
+              loads++;
+              return [];
+            },
+          ),
+        ),
+        GoRoute(path: '/book/:id', builder: (_, _) => const Scaffold()),
+      ],
+      initialLocation: '/library',
+    );
+    await t.pumpWidget(MaterialApp.router(routerConfig: router));
+    await t.pumpAndSettle();
+    expect(loads, 1);
+    router.push('/book/x');
+    await t.pumpAndSettle();
+    router.go('/library');
+    await t.pumpAndSettle();
+    expect(loads, 2);
   });
 }
