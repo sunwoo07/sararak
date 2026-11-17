@@ -44,7 +44,7 @@ class FakeRepo implements SessionRepository {
   @override
   Future<SessionRow?> openSession() async => open;
   @override
-  Future<MyBook?> book(String isbn) async => MyBook(isbn: isbn, title: isbn);
+  Future<MyBook?> book(String isbn) async => MyBook(isbn: isbn, title: isbn, addedAt: DateTime(2026));
   @override
   Future<List<Track>> catalog() async => tracks;
   @override
@@ -116,7 +116,7 @@ void main() {
 
     await c
         .read(sessionControllerProvider.notifier)
-        .begin(const MyBook(isbn: 'B', title: 'B'));
+        .begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026)));
 
     final title = c.read(sessionControllerProvider)?.ambientTitle;
     expect(repo.createdAmbientId, isNotNull);
@@ -136,7 +136,7 @@ void main() {
 
     await c
         .read(sessionControllerProvider.notifier)
-        .begin(const MyBook(isbn: 'B', title: 'B'));
+        .begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026)));
 
     expect(repo.calls, isEmpty);
     expect(c.read(sessionControllerProvider)?.row.id, 'open-A');
@@ -157,8 +157,11 @@ void main() {
     final n = c.read(sessionControllerProvider.notifier);
 
     await Future.wait([
-      n.restore(openRow, const MyBook(isbn: 'A', title: 'A')),
-      n.begin(const MyBook(isbn: 'B', title: 'B')),
+      n.restore(
+        openRow,
+        MyBook(isbn: 'A', title: 'A', addedAt: DateTime(2026)),
+      ),
+      n.begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026))),
     ]);
 
     expect(repo.calls, isEmpty);
@@ -192,7 +195,7 @@ void main() {
             ambientKey: 'rain',
             ambientId: 'r2',
           ),
-          const MyBook(isbn: 'A', title: 'A'),
+          MyBook(isbn: 'A', title: 'A', addedAt: DateTime(2026)),
         );
 
     expect(c.read(sessionControllerProvider)?.ambientTitle, '빗소리 2');
