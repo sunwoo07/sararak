@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sararak/features/library/book_repository.dart';
@@ -101,5 +101,23 @@ void main() {
     router.go('/library');
     await t.pumpAndSettle();
     expect(loads, 2);
+  });
+
+  testWidgets('서재: 글꼴 배율 2배에서도 격자 칸이 넘치지 않는다', (t) async {
+    t.view.physicalSize = const Size(360, 800);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(
+          loadBooks: () async => [b('1', pages: 100), b('2', pages: 100)],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    expect(find.text('책1'), findsOneWidget);
   });
 }
