@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/theme.dart';
 import 'features/session/session_controller.dart';
 import 'features/sound/session_audio.dart';
 import 'router.dart';
@@ -42,6 +43,11 @@ class SararakApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(title: '사라락', routerConfig: router);
+    return MaterialApp.router(
+      title: '사라락',
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      routerConfig: router,
+    );
   }
 }
