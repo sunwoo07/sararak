@@ -94,15 +94,6 @@ Future<void> addBook(String isbn, {required Genre genre}) async {
   }, ignoreDuplicates: true);
 }
 
-Future<List<MyBook>> myReadingBooks() async {
-  final rows = await supabase
-      .from('user_books')
-      .select(myBookColumns)
-      .isFilter('finished_at', null)
-      .order('created_at', ascending: false);
-  return rows.map(MyBook.fromRow).toList();
-}
-
 /// 읽는 중과 완독 전부. 정렬은 화면이 한다.
 Future<List<MyBook>> myBooks() async {
   final rows = await supabase.from('user_books').select(myBookColumns);
