@@ -13,7 +13,7 @@ class SoundtrackStrip extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(4),
     child: SizedBox(
-      height: 16,
+      height: 12,
       child: Row(
         // 내용 없는 ColoredBox는 높이 0이 되므로 칸이 띠 높이를 채우게 한다
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// 가운데 라벨이 앨범 커버(없으면 무드 색)인 LP. spinning이 false면 그 각도에서 멈춘다.
 class LpDisc extends StatefulWidget {
   const LpDisc({
@@ -55,25 +57,39 @@ class _LpDiscState extends State<LpDisc> with SingleTickerProviderStateMixin {
         child: Container(
           width: widget.size,
           height: widget.size,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [Color(0xFF222222), Color(0xFF111111), Color(0xFF222222)],
-              stops: [0.5, 0.8, 1],
-            ),
+            color: Palette.vinyl,
+            // 다크 배경에서 판이 묻히지 않게 테두리
+            border: Theme.of(context).brightness == Brightness.dark
+                ? Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  )
+                : null,
+            boxShadow: coverShadow,
           ),
           alignment: Alignment.center,
-          child: ClipOval(
-            child: SizedBox.square(
-              dimension: label,
-              child: cover == null
-                  ? ColoredBox(color: widget.fallback)
-                  : Image.network(
-                      cover,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          ColoredBox(color: widget.fallback),
-                    ),
+          // 판의 홈을 나타내는 옅은 원 한 줄
+          child: Container(
+            width: widget.size * 0.72,
+            height: widget.size * 0.72,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: ClipOval(
+              child: SizedBox.square(
+                dimension: label,
+                child: cover == null
+                    ? ColoredBox(color: widget.fallback)
+                    : Image.network(
+                        cover,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            ColoredBox(color: widget.fallback),
+                      ),
+              ),
             ),
           ),
         ),
