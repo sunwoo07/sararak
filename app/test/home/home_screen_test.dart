@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/home/home_screen.dart';
@@ -72,5 +74,32 @@ void main() {
     await pump(t, now: DateTime(2026, 11, 17, 19));
     expect(find.text('이어서 읽을까요?'), findsOneWidget);
     expect(find.text('11월 17일 저녁'), findsOneWidget);
+  });
+
+  testWidgets('잔디 이번 주 열도 일요일 행에서 시작한다', (t) async {
+    await pump(t, now: DateTime(2026, 11, 17, 19));
+    expect(
+      t.getTopLeft(find.byKey(const ValueKey('grass-11-0'))).dy,
+      t.getTopLeft(find.byKey(const ValueKey('grass-0-0'))).dy,
+    );
+  });
+
+  testWidgets('재시도 중에는 가운데 로딩 표시', (t) async {
+    var fail = true;
+    final c = Completer<List<MyBook>>();
+    await pump(
+      t,
+      books: () {
+        if (fail) return Future.error(Exception('x'));
+        return c.future;
+      },
+    );
+    fail = false;
+    await t.tap(find.text('다시 불러오기'));
+    await t.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('다시 불러오기'), findsNothing);
+    c.complete([]);
+    await t.pump();
   });
 }
