@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/core/widgets/lp_disc.dart';
-import 'package:sararak/features/library/soundtrack_strip.dart';
+import 'package:sararak/features/library/book_actions.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/library/book_screen.dart';
+import 'package:sararak/features/library/soundtrack_strip.dart';
 import 'package:sararak/features/session/session_controller.dart';
 import 'package:sararak/features/session/session_repository.dart';
 import 'package:sararak/features/sound/sound_types.dart';
@@ -47,16 +48,30 @@ class _Open extends SessionController {
   );
 }
 
+class _FakeActions implements BookActions {
+  final finished = <String>[];
+
+  @override
+  Future<void> finish(MyBook b) async => finished.add(b.isbn);
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 Future<void> pump(
   WidgetTester t, {
   MyBook? b,
+  BookActions? actions,
   List<PastSession> sessions = const [],
   bool open = false,
   Future<BookReplay> Function(PastSession)? loadReplay,
 }) async {
   await t.pumpWidget(
     ProviderScope(
-      overrides: [if (open) sessionControllerProvider.overrideWith(_Open.new)],
+      overrides: [
+        if (open) sessionControllerProvider.overrideWith(_Open.new),
+        if (actions != null) bookActionsProvider.overrideWithValue(actions),
+      ],
       child: MaterialApp(
         home: BookScreen(
           isbn: 'A',
@@ -157,5 +172,35 @@ void main() {
     await pump(t);
     expect(find.text('이어 읽기'), findsOneWidget);
     expect(find.text('완독 처리'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 완독 처리를 확정하면 finish 후 별점 시트', (t) async {
+    final fake = _FakeActions();
+    await pump(t, actions: fake);
+    await t.tap(find.text('완독 처리'));
+    await t.pumpAndSettle();
+    await t.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('완독')),
+    );
+    await t.pumpAndSettle();
+    expect(fake.finished, ['A']);
+    expect(find.text('다 읽었어요'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 책이 없으면 찾을 수 없다는 문구', (t) async {
+    await t.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: BookScreen(
+            isbn: 'A',
+            loadBook: () async => null,
+            loadSessions: () async => [],
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('책을 찾을 수 없어요'), findsOneWidget);
+    expect(find.text('다시 불러오기'), findsNothing);
   });
 }

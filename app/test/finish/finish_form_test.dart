@@ -45,10 +45,12 @@ void main() {
     int? r;
     String? v;
     await t.pumpWidget(
-      _app(onSave: ({rating, review}) async {
-        r = rating;
-        v = review;
-      }),
+      _app(
+        onSave: ({rating, review}) async {
+          r = rating;
+          v = review;
+        },
+      ),
     );
     await t.tap(find.byIcon(Icons.star_border).at(3));
     await t.enterText(find.byType(TextField), '좋았다');
@@ -62,11 +64,13 @@ void main() {
     int? r = 9;
     String? v = 'x';
     await t.pumpWidget(
-      _app(onSave: ({rating, review}) async {
-        called = true;
-        r = rating;
-        v = review;
-      }),
+      _app(
+        onSave: ({rating, review}) async {
+          called = true;
+          r = rating;
+          v = review;
+        },
+      ),
     );
     await t.tap(find.text('저장'));
     await t.pump();
@@ -79,7 +83,7 @@ void main() {
     expect(find.text('전에 쓴 글'), findsOneWidget);
   });
 
-  testWidgets('건너뛰기는 onSkip, 저장 실패는 스낵바', (t) async {
+  testWidgets('건너뛰기는 onSkip, 저장 실패는 폼 안 문구', (t) async {
     var skipped = false;
     await t.pumpWidget(_app(onSkip: () => skipped = true));
     await t.tap(find.text('건너뛰기'));
@@ -89,6 +93,17 @@ void main() {
     await t.tap(find.text('저장'));
     await t.pump();
     expect(find.text('저장하지 못했습니다. 다시 시도해 주세요.'), findsOneWidget);
-    expect(t.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
+    expect(
+      t.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('320dp 폭에서도 별 줄이 넘치지 않는다', (t) async {
+    t.view.physicalSize = const Size(320, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(_app());
+    expect(t.takeException(), isNull);
   });
 }

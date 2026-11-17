@@ -86,7 +86,6 @@ class _EndScreenState extends State<EndScreen> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
                 child: FinishForm(
                   onSave: ({rating, review}) async {
                     await widget.onReview(rating: rating, review: review);

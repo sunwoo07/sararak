@@ -27,6 +27,7 @@ class _FinishFormState extends State<FinishForm> {
   late int _rating = widget.initialRating ?? 0;
   late final _review = TextEditingController(text: widget.initialReview);
   bool _saving = false;
+  bool _failed = false;
 
   @override
   void dispose() {
@@ -36,7 +37,10 @@ class _FinishFormState extends State<FinishForm> {
 
   Future<void> _save() async {
     if (_saving) return;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
     final text = _review.text.trim();
     try {
       await widget.onSave(
@@ -45,10 +49,10 @@ class _FinishFormState extends State<FinishForm> {
       );
     } catch (_) {
       if (mounted) {
-        setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('저장하지 못했습니다. 다시 시도해 주세요.')),
-        );
+        setState(() {
+          _saving = false;
+          _failed = true;
+        });
       }
     }
   }
@@ -74,6 +78,11 @@ class _FinishFormState extends State<FinishForm> {
                 IconButton(
                   tooltip: '별 $i개',
                   iconSize: 40,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
                   icon: Icon(i <= _rating ? Icons.star : Icons.star_border),
                   onPressed: () =>
                       setState(() => _rating = _rating == i ? 0 : i),
@@ -100,6 +109,12 @@ class _FinishFormState extends State<FinishForm> {
             onPressed: _saving ? null : widget.onSkip,
             child: const Text('건너뛰기'),
           ),
+          if (_failed)
+            Text(
+              '저장하지 못했습니다. 다시 시도해 주세요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
         ],
       ),
     );
