@@ -9,6 +9,7 @@ cd app && fvm flutter pub get      # Flutter는 FVM(stable)으로 실행
 cd app && fvm flutter run          # Android 우선
 cd app && fvm flutter analyze && fvm flutter test
 supabase db push                   # 원격 프로젝트에 마이그레이션 적용 (로컬 스택은 선택)
+python tools/tracks/analyze.py manifest.csv audio/ > seed.sql   # 음원 등록 SQL (librosa 필요, seed.sql은 커밋 안 함)
 ```
 
 ## 구조
@@ -25,7 +26,7 @@ lib/
   router.dart   go_router
   core/         여러 기능이 실제로 공유하는 것 (supabase 클라이언트, env)
   features/
-    library/    책 등록, 바코드, 알라딘 검색
+    library/    책 등록, 바코드, 도서 검색
     session/    독서 세션, 타이머, 종료 평가
     sound/      매칭, 오디오 플레이어, audio_service handler
     records/    캘린더, 리뷰
@@ -44,7 +45,7 @@ lib/
 | 위치    | `geolocator`                                        | 대략적 위치만 사용 (날씨 조회용)             |
 | 백엔드   | Supabase (Postgres, Auth, Storage)                  | 별도 서버를 두지 않음. 음원은 Storage에서 호스팅 |
 | 서버 로직 | Edge Functions (TypeScript)                         | 외부 API 호출과 API 키 관리는 여기서만       |
-| 도서    | 알라딘 Open API                                        | 카테고리 값으로 장르 판별                  |
+| 도서    | YES24 Open API ([문서](https://developers.yes24.com/docs)) | `book` Edge Function에서만 호출. 장르 정보 없음, 출처 표기 의무 |
 | 날씨    | OpenWeatherMap                                      | 지역별로 결과 캐싱                      |
 | 음원 분석 | librosa (로컬 Python 스크립트)                            | 곡을 추가할 때 1회만 실행                 |
 
@@ -70,8 +71,18 @@ lib/
 ## 대체 동작 (fallback)
 
 - 위치 권한이 거부되거나 날씨 조회에 실패하면 장르와 시간대만으로 매칭한다.
-- 알라딘에 없는 책은 사용자가 장르를 직접 고른다.
+- YES24에 없는 책은 제목, 저자, 페이지를 직접 입력한다(우선순위 7).
 - 독서 시간은 **시작 시각을 저장해 두고 차이로 계산**한다. 타이머 누적 방식은 백그라운드에서 오차가 생기므로 쓰지 않는다.
+
+## 도서 API (YES24)
+
+공식 문서: https://developers.yes24.com/docs . 바꾸기 전에 문서를 다시 확인한다.
+
+- `https://apis.yes24.com/v1`, 헤더 `X-Api-Key`(secret `YES24_API_KEY`). 검색 `goods/itemList`(`category=BOOK`), ISBN 조회 `goods/itemDetail`(`searchType=ISBN13`, `detail=Y`라야 `pages`가 온다). 응답은 `data.items[]`.
+- 장르는 주지 않는다. 등록할 때 사용자가 장르 묶음을 고른다.
+- 도서 정보가 보이는 화면에 예스24 출처를 표기하고 상품 상세(`books.link`)로 연결한다.
+- 사용자가 등록한 책만 `books`에 저장한다(서비스 범위 캐싱은 허용, 전체 수집과 재배포는 금지).
+- 한도: 하루 20,000회, 초당 10회. 알라딘 OpenAPI는 2026-10-30 종료되어 쓰지 않는다.
 
 ## 보안과 라이선스
 
