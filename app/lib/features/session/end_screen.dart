@@ -3,8 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format.dart';
+import '../../core/widgets/lp_disc.dart';
 import 'end_input.dart';
-import 'lp_disc.dart';
 import 'session_controller.dart' show sessionRepositoryProvider;
 
 typedef SaveFn = Future<void> Function({int? endPage, bool? liked});
@@ -59,7 +60,6 @@ class _EndScreenState extends State<EndScreen> {
     final a = widget.args;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final minutes = a.readDuration.inMinutes;
     final pages = a.book.pages;
 
     return PopScope(
@@ -75,9 +75,7 @@ class _EndScreenState extends State<EndScreen> {
                 style: theme.textTheme.bodySmall,
               ),
               Text(
-                minutes >= 60
-                    ? '${minutes ~/ 60}시간 ${minutes % 60}분'
-                    : '$minutes분',
+                formatReadTime(a.readDuration),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium,
               ),

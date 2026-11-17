@@ -32,14 +32,15 @@ enum Weather {
 }
 
 enum DayPart {
-  morning('morning', Icons.wb_twilight),
-  day('day', Icons.light_mode),
-  evening('evening', Icons.nights_stay),
-  night('night', Icons.dark_mode);
+  morning('morning', Icons.wb_twilight, '아침'),
+  day('day', Icons.light_mode, '낮'),
+  evening('evening', Icons.nights_stay, '저녁'),
+  night('night', Icons.dark_mode, '밤');
 
-  const DayPart(this.key, this.icon);
+  const DayPart(this.key, this.icon, this.label);
   final String key;
   final IconData icon;
+  final String label;
 
   static DayPart? fromKey(String? k) => _byKey(values, k, (v) => v.key);
 }
