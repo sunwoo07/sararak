@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sararak/features/home/home_screen.dart';
+import 'package:sararak/features/library/book_repository.dart';
+import 'package:sararak/features/session/session_repository.dart';
+
+MyBook book(String isbn, String title, {DateTime? lastReadAt}) => MyBook(
+  isbn: isbn,
+  title: title,
+  addedAt: DateTime(2026, 11, 1),
+  author: '저자',
+  pages: 200,
+  currentPage: 50,
+  lastReadAt: lastReadAt,
+);
+
+Future<void> pump(
+  WidgetTester t, {
+  Future<List<MyBook>> Function()? books,
+  DateTime? now,
+}) async {
+  await t.pumpWidget(
+    MaterialApp(
+      home: HomeScreen(
+        loadBooks: books ?? () async => [],
+        loadSessions: (_) async => <PastSession>[],
+        now: () => now ?? DateTime(2026, 11, 17, 19),
+      ),
+    ),
+  );
+  await t.pump();
+}
+
+void main() {
+  testWidgets('읽는 중인 책이 없으면 책 추가하기, 다른 책 영역 없음', (t) async {
+    await pump(t);
+    expect(find.text('책 추가하기'), findsOneWidget);
+    expect(find.text('읽는 중인 다른 책'), findsNothing);
+  });
+
+  testWidgets('가장 최근에 읽은 책이 카드에, 나머지는 아래 줄에', (t) async {
+    await pump(
+      t,
+      books: () async => [
+        book('1', '예전 책', lastReadAt: DateTime(2026, 11, 1)),
+        book('2', '최근 책', lastReadAt: DateTime(2026, 11, 16)),
+      ],
+    );
+    expect(find.text('최근 책'), findsOneWidget);
+    expect(find.text('예전 책'), findsNothing);
+    expect(find.text('읽기 시작'), findsOneWidget);
+    expect(find.text('p.50 / 200'), findsOneWidget);
+    expect(find.text('읽는 중인 다른 책'), findsOneWidget);
+  });
+
+  testWidgets('조회 실패면 다시 불러오기, 누르면 다시 조회', (t) async {
+    var calls = 0;
+    await pump(
+      t,
+      books: () async {
+        calls++;
+        throw Exception('x');
+      },
+    );
+    expect(calls, 1);
+    await t.tap(find.text('다시 불러오기'));
+    await t.pump();
+    expect(calls, 2);
+  });
+
+  testWidgets('제목 옆에 날짜와 시간대', (t) async {
+    await pump(t, now: DateTime(2026, 11, 17, 19));
+    expect(find.text('이어서 읽을까요?'), findsOneWidget);
+    expect(find.text('11월 17일 저녁'), findsOneWidget);
+  });
+}

@@ -52,9 +52,12 @@ void main() {
   });
 
   test('grassLevel 경계', () {
-    expect(
-      [0, 30, 31, 60, 61].map((m) => grassLevel(Duration(minutes: m))),
-      [0, 1, 2, 2, 3],
-    );
+    expect([0, 30, 31, 60, 61].map((m) => grassLevel(Duration(minutes: m))), [
+      0,
+      1,
+      2,
+      2,
+      3,
+    ]);
   });
 }
