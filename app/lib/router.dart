@@ -26,24 +26,7 @@ final router = GoRouter(
   },
   routes: [
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-    StatefulShellRoute.indexedStack(
-      builder: (_, _, shell) => AppShell(shell: shell),
-      branches: [
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
-          ],
-        ),
-      ],
-    ),
+    tabs,
     GoRoute(path: '/add', builder: (_, _) => const AddBookScreen()),
     // '/session/:isbn'보다 먼저 와야 'end'가 isbn으로 잡히지 않는다
     GoRoute(
@@ -57,6 +40,26 @@ final router = GoRouter(
     GoRoute(
       path: '/book/:isbn',
       builder: (_, state) => BookScreen(isbn: state.pathParameters['isbn']!),
+    ),
+  ],
+);
+
+/// 하단 탭. 서재, 홈, 기록 순이고 첫 위치 '/'가 가운데 홈을 연다
+final tabs = StatefulShellRoute.indexedStack(
+  builder: (_, _, shell) => AppShell(shell: shell),
+  branches: [
+    StatefulShellBranch(
+      routes: [
+        GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+      ],
+    ),
+    StatefulShellBranch(
+      routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
+    ),
+    StatefulShellBranch(
+      routes: [
+        GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
+      ],
     ),
   ],
 );
