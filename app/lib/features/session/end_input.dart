@@ -11,12 +11,26 @@ class EndArgs {
     this.trackTitle,
     this.coverUrl,
     this.ambientTitle,
+    this.next,
   });
 
   final SessionRow row;
   final MyBook book;
   final DateTime endedAt;
   final String? trackTitle, coverUrl, ambientTitle;
+
+  /// 끝낸 뒤 바로 시작할 책(다른 책을 누르고 "끝내고 시작"을 고른 경우)
+  final String? next;
+
+  EndArgs withNext(String isbn) => EndArgs(
+    row: row,
+    book: book,
+    endedAt: endedAt,
+    trackTitle: trackTitle,
+    coverUrl: coverUrl,
+    ambientTitle: ambientTitle,
+    next: isbn,
+  );
 
   Duration get readDuration => readTime(
     startedAt: row.startedAt,

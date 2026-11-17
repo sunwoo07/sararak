@@ -13,6 +13,7 @@ import '../session/session_controller.dart';
 import '../session/session_repository.dart';
 import '../sound/replay.dart';
 import '../sound/sound_types.dart';
+import '../session/open_session.dart';
 import 'book_actions.dart';
 import 'book_repository.dart';
 import 'library_data.dart';
@@ -314,7 +315,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
             children: [
               Expanded(
                 child: FilledButton(
-                  onPressed: () => context.push('/session/${b.isbn}'),
+                  onPressed: () => openSession(context, b.isbn),
                   // 끝낸 세션이 없는 책은 처음 읽는 것
                   child: Text(stats.count == 0 ? '처음 읽기' : '이어 읽기'),
                 ),

@@ -204,7 +204,9 @@ class EndRoute extends ConsumerWidget {
           .read(bookActionsProvider)
           .saveReview(a.book.isbn, rating: rating, review: review),
       onDone: () {
-        if (context.mounted) context.go('/');
+        if (context.mounted) {
+          context.go(a.next == null ? '/' : '/session/${a.next}');
+        }
       },
       onSave: ({endPage, liked}) {
         return saveSession(
