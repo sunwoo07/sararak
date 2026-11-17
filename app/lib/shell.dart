@@ -75,8 +75,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         selectedIndex: widget.shell.currentIndex,
         onDestinationSelected: _select,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: '홈'),
           NavigationDestination(icon: Icon(Icons.menu_book), label: '서재'),
+          NavigationDestination(icon: Icon(Icons.home), label: '홈'),
           NavigationDestination(icon: Icon(Icons.calendar_month), label: '기록'),
         ],
       ),
