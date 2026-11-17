@@ -105,14 +105,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       _Grass(today: now, read: d.read),
                       const SizedBox(height: 24),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
+                      // 큰 글꼴에서는 날짜가 제목을 쪼개지 않고 아랫줄로 내려간다
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        spacing: 8,
                         children: [
-                          Flexible(
-                            child: Text('이어서 읽을까요?', style: text.headlineSmall),
-                          ),
-                          const SizedBox(width: 8),
+                          Text('이어서 읽을까요?', style: text.headlineSmall),
                           Text(
                             '${formatMonthDay(now)} ${dayPartOf(now).label}',
                             style: text.bodySmall,
