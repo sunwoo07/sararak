@@ -99,7 +99,15 @@ Future<List<BookHit>> searchBooks(String q) async {
 /// book 함수가 YES24에서 받아 books에 저장한 뒤, 사용자가 고른 장르로 서재에 넣는다.
 /// 이미 서재에 있으면 그대로 둔다.
 Future<void> addBook(String isbn, {required Genre genre}) async {
-  await supabase.functions.invoke('book', body: {'isbn': isbn});
+  // 바코드로 이미 조회했거나 다른 사용자가 넣은 책이면 YES24를 다시 부르지 않는다
+  final known = await supabase
+      .from('books')
+      .select('isbn')
+      .eq('isbn', isbn)
+      .maybeSingle();
+  if (known == null) {
+    await supabase.functions.invoke('book', body: {'isbn': isbn});
+  }
   await supabase.from('user_books').upsert({
     'isbn': isbn,
     'genre': genre.key,
@@ -165,18 +173,15 @@ Future<String> addManualBook({
   int? pages,
   required Genre genre,
 }) async {
+  // 함수가 책 행과 내 서재를 함께 만든다(한쪽만 남지 않게)
   final res = await supabase.functions.invoke(
     'book',
     body: {
       'manual': {'title': title, 'author': author, 'pages': pages},
+      'genre': genre.key,
     },
   );
-  final isbn = (res.data as Map)['isbn'] as String;
-  await supabase.from('user_books').upsert({
-    'isbn': isbn,
-    'genre': genre.key,
-  }, ignoreDuplicates: true);
-  return isbn;
+  return (res.data as Map)['isbn'] as String;
 }
 
 /// ISBN으로 한 권 조회. 없으면 null (이 호출이 books 행을 만든다)
