@@ -73,8 +73,8 @@ void main() {
       },
     );
     expect(calls, 1);
+    expect(find.text('사라락'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
-    expect(find.text('11월 17일 저녁'), findsOneWidget);
     await t.tap(find.text('다시 불러오기'));
     await t.pump();
     expect(calls, 2);
@@ -86,11 +86,20 @@ void main() {
     expect(find.text('11월 17일 저녁'), findsOneWidget);
   });
 
-  testWidgets('잔디 이번 주 열도 일요일 행에서 시작한다', (t) async {
+  testWidgets('잔디는 위가 오래된 주, 이번 주도 일요일 열에서 시작한다', (t) async {
     await pump(t, now: DateTime(2026, 11, 17, 19));
+    final first = t.getTopLeft(find.byKey(const ValueKey('grass-0-0')));
+    final last = t.getTopLeft(find.byKey(const ValueKey('grass-11-0')));
+    expect(last.dx, first.dx);
+    expect(last.dy, greaterThan(first.dy));
+    expect(find.text('수'), findsOneWidget);
+  });
+
+  testWidgets('잔디가 제목 줄 위에', (t) async {
+    await pump(t);
     expect(
-      t.getTopLeft(find.byKey(const ValueKey('grass-11-0'))).dy,
-      t.getTopLeft(find.byKey(const ValueKey('grass-0-0'))).dy,
+      t.getTopLeft(find.byKey(const ValueKey('grass-11-2'))).dy,
+      lessThan(t.getTopLeft(find.text('이어서 읽을까요?')).dy),
     );
   });
 
