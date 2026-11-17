@@ -74,12 +74,21 @@ class _AppShellState extends ConsumerState<AppShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: widget.shell.currentIndex,
         onDestinationSelected: _select,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.menu_book), label: '서재'),
-          NavigationDestination(icon: Icon(Icons.home), label: '홈'),
-          NavigationDestination(icon: Icon(Icons.calendar_month), label: '기록'),
+        // 순서는 라우터의 탭 가지에서 읽는다. 따로 적으면 핫 리로드 때 아이콘과 화면이 어긋난다.
+        destinations: [
+          for (final b in widget.shell.route.branches)
+            _destinations[(b.routes.first as GoRoute).path]!,
         ],
       ),
     );
   }
 }
+
+const _destinations = {
+  '/library': NavigationDestination(icon: Icon(Icons.menu_book), label: '서재'),
+  '/': NavigationDestination(icon: Icon(Icons.home), label: '홈'),
+  '/records': NavigationDestination(
+    icon: Icon(Icons.calendar_month),
+    label: '기록',
+  ),
+};
