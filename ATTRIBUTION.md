@@ -1,0 +1,26 @@
+# 음원 출처
+
+CC BY 음원은 아래에 한 줄씩 적는다. 형식: 제목, 작가, 출처 URL, 라이선스.
+CC0 음원도 출처를 남겨두면 좋다. NC 음원은 쓰지 않는다.
+
+## 음악
+
+개발용(2026-11-10, 팀원 선곡 전 임시).
+
+- "Carefree" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Clean Soul" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Crossing the Chasm" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Dark Fog" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Echoes of Time" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Ether Vox" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Frost Waltz" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Gymnopedie No 1" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Heartwarming" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Investigations" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Lightless Dawn" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Meditation Impromptu 02" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Peaceful Desolation" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Sad Trio" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- "Wallpaper" Kevin MacLeod (incompetech.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+## 환경음

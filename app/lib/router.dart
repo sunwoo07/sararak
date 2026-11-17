@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/login_screen.dart';
+import 'features/library/add_book_screen.dart';
+import 'features/library/temp_home_screen.dart';
+import 'features/session/end_input.dart';
+import 'features/session/end_screen.dart';
+import 'features/session/session_screen.dart';
 import 'main.dart';
 
 final router = GoRouter(
@@ -17,7 +22,17 @@ final router = GoRouter(
   },
   routes: [
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-    GoRoute(path: '/', builder: (_, _) => const _HomePlaceholder()),
+    GoRoute(path: '/', builder: (_, _) => const TempHomeScreen()),
+    GoRoute(path: '/add', builder: (_, _) => const AddBookScreen()),
+    // '/session/:isbn'보다 먼저 와야 'end'가 isbn으로 잡히지 않는다
+    GoRoute(
+      path: '/session/end',
+      builder: (_, state) => EndRoute(args: state.extra as EndArgs?),
+    ),
+    GoRoute(
+      path: '/session/:isbn',
+      builder: (_, state) => SessionScreen(isbn: state.pathParameters['isbn']!),
+    ),
   ],
 );
 
@@ -36,29 +51,5 @@ class _AuthRefresh extends ChangeNotifier {
   void dispose() {
     _sub.cancel();
     super.dispose();
-  }
-}
-
-// ponytail: 홈 화면 구현 전까지 로그인 확인용
-class _HomePlaceholder extends StatelessWidget {
-  const _HomePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    final user = supabase.auth.currentUser;
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(user?.email ?? ''),
-            TextButton(
-              onPressed: () => supabase.auth.signOut(),
-              child: const Text('로그아웃'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
