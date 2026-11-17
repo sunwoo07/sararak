@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sararak/features/library/book_repository.dart';
+import 'package:sararak/features/library/library_screen.dart';
+
+MyBook b(String isbn, {DateTime? finished, int? pages}) => MyBook(
+  pages: pages,
+  currentPage: 50,
+  isbn: isbn,
+  title: '책$isbn',
+  addedAt: DateTime(2026),
+  finishedAt: finished,
+);
+
+void main() {
+  testWidgets('서재: 완독 탭은 완독 책만, 빈 상태 문구', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(
+          loadBooks: () async => [b('1'), b('2', finished: DateTime(2026, 3))],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('책1'), findsOneWidget);
+    expect(find.text('책2'), findsNothing);
+    await t.tap(find.text('완독'));
+    await t.pumpAndSettle();
+    expect(find.text('책2'), findsOneWidget);
+    expect(find.text('책1'), findsNothing);
+    expect(find.text('도서 정보 제공: 예스24'), findsOneWidget);
+  });
+
+  testWidgets('서재: 읽는 중 탭은 전체 페이지를 알 때만 진행 바', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(
+          loadBooks: () async => [b('1', pages: 100), b('2')],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('서재: 빈 상태 문구', (t) async {
+    await t.pumpWidget(
+      MaterialApp(home: LibraryScreen(loadBooks: () async => [])),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('책을 추가해 보세요'), findsOneWidget);
+    await t.tap(find.text('완독'));
+    await t.pumpAndSettle();
+    expect(find.text('아직 다 읽은 책이 없어요'), findsOneWidget);
+  });
+
+  testWidgets('서재: 조회 실패하면 다시 불러오기', (t) async {
+    var n = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(
+          loadBooks: () async => n++ == 0 ? throw Exception('x') : [b('1')],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('다시 불러오기'));
+    await t.pumpAndSettle();
+    expect(find.text('책1'), findsOneWidget);
+  });
+
+  testWidgets('서재: go로 돌아오면 다시 읽는다', (t) async {
+    var loads = 0;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/library',
+          builder: (_, _) => LibraryScreen(
+            loadBooks: () async {
+              loads++;
+              return [];
+            },
+          ),
+        ),
+        GoRoute(path: '/book/:id', builder: (_, _) => const Scaffold()),
+      ],
+      initialLocation: '/library',
+    );
+    await t.pumpWidget(MaterialApp.router(routerConfig: router));
+    await t.pumpAndSettle();
+    expect(loads, 1);
+    router.push('/book/x');
+    await t.pumpAndSettle();
+    router.go('/library');
+    await t.pumpAndSettle();
+    expect(loads, 2);
+  });
+}
