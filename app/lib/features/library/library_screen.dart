@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/book_cover.dart';
@@ -139,50 +139,59 @@ class _Grid extends StatelessWidget {
         else
           SliverPadding(
             padding: const EdgeInsets.all(16),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 16,
-                childAspectRatio: 0.5,
-              ),
-              itemCount: books.length,
-              itemBuilder: (context, i) {
-                final b = books[i];
-                final p = progress ? progressValue(b) : null;
-                return InkWell(
-                  onTap: () => onOpen(b),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LayoutBuilder(
-                        builder: (_, c) =>
-                            BookCover(url: b.coverUrl, width: c.maxWidth),
-                      ),
-                      if (p != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: LinearProgressIndicator(
-                            value: p,
-                            minHeight: 2,
-                          ),
+            sliver: SliverLayoutBuilder(
+              builder: (context, constraints) => SliverGrid.builder(
+                // 칸 높이 = 표지(2:3) + 진행 바 + 글자 두 줄. 글꼴 배율이 커져도 넘치지 않게 계산한다.
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 16,
+                  mainAxisExtent:
+                      (constraints.crossAxisExtent - 24) / 3 * 1.5 +
+                      8 + // 진행 바 6 + 줄 높이 반올림 여유 2
+                      2 *
+                          MediaQuery.textScalerOf(context)
+                              .scale(small?.fontSize ?? 12) *
+                          (small?.height ?? 1.5),
+                ),
+                itemCount: books.length,
+                itemBuilder: (context, i) {
+                  final b = books[i];
+                  final p = progress ? progressValue(b) : null;
+                  return InkWell(
+                    onTap: () => onOpen(b),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LayoutBuilder(
+                          builder: (_, c) =>
+                              BookCover(url: b.coverUrl, width: c.maxWidth),
                         ),
-                      Text(
-                        b.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                      Text(
-                        b.author ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                    ],
-                  ),
-                );
-              },
+                        if (p != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: LinearProgressIndicator(
+                              value: p,
+                              minHeight: 2,
+                            ),
+                          ),
+                        Text(
+                          b.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: small,
+                        ),
+                        Text(
+                          b.author ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: small,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         const SliverToBoxAdapter(

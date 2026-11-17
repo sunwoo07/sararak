@@ -40,6 +40,8 @@ lib/
 | 영역    | 선택                                                  | 주의                              |
 | ----- | --------------------------------------------------- | ------------------------------- |
 | 앱     | Flutter                                             | Android 우선, iOS는 시뮬레이터에서만 확인    |
+| UI    | `material_ui`                                       | Flutter 3.47부터 `package:flutter/material.dart` 대신 씀 |
+| 외부 링크 | `url_launcher`                                      | 책 상세의 YES24 상품 페이지 |
 | 바코드   | `mobile_scanner`                                    | ISBN 인식. 실기기에서만 테스트 가능          |
 | 오디오   | `just_audio` ×2 + `audio_service` + `audio_session` | 아래 "오디오" 항목 참고                  |
 | 위치    | `geolocator`                                        | 대략적 위치만 사용 (날씨 조회용)             |
