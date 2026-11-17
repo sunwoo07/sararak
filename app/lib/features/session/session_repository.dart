@@ -10,6 +10,7 @@ class SessionRow {
     required this.mood,
     required this.dayPart,
     required this.ambientKey,
+    this.ambientId,
     this.pausedMs = 0,
     this.pausedAt,
     this.startPage,
@@ -17,6 +18,7 @@ class SessionRow {
   });
 
   final String id, isbn, ambientKey;
+  final String? ambientId;
   final DateTime startedAt;
   final int pausedMs;
   final DateTime? pausedAt;
@@ -33,6 +35,7 @@ class SessionRow {
         mood: mood,
         dayPart: dayPart,
         ambientKey: ambientKey,
+        ambientId: ambientId,
         startPage: startPage,
         weather: weather,
         pausedMs: pausedMs,
@@ -52,12 +55,13 @@ class SessionRow {
       weather: Weather.fromKey(r['weather']),
       dayPart: DayPart.fromKey(r['time_of_day']) ?? DayPart.day,
       ambientKey: r['ambient_key'] ?? '',
+      ambientId: r['ambient_id'],
     );
   }
 }
 
 const _cols =
-    'id, isbn, started_at, paused_ms, paused_at, start_page, moods, weather, time_of_day, ambient_key';
+    'id, isbn, started_at, paused_ms, paused_at, start_page, moods, weather, time_of_day, ambient_key, ambient_id';
 
 class SessionRepository {
   const SessionRepository();
@@ -69,6 +73,7 @@ class SessionRepository {
     required Weather? weather,
     required DayPart part,
     required String ambientKey,
+    required String? ambientId,
   }) async {
     final row = await supabase
         .from('reading_sessions')
@@ -79,6 +84,7 @@ class SessionRepository {
           'weather': weather?.key,
           'time_of_day': part.key,
           'ambient_key': ambientKey,
+          'ambient_id': ambientId,
         })
         .select(_cols)
         .single();
