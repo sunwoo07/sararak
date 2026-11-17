@@ -87,6 +87,8 @@ class ReplayController extends Notifier<ReplayState?> {
   /// i부터 처음 열리는 곡을 튼다. 더 없으면 환경음까지 멈춘다.
   Future<void> _playFrom(int i, int gen) async {
     final music = _players.music;
+    // 불러오는 동안 track을 비워 _next가 로드 실패 오류로 한 번 더 넘기지 않게 한다
+    state = ReplayState(sessionId: state!.sessionId);
     for (; i < _list.length; i++) {
       try {
         await music.setUrl(_list[i].url);

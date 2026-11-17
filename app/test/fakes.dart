@@ -5,9 +5,12 @@ import 'package:sararak/features/sound/session_audio.dart';
 import 'package:sararak/features/sound/sound_types.dart';
 
 class FakePlayer implements Player {
-  FakePlayer({this.failUrls = const {}});
+  FakePlayer({this.failUrls = const {}, this.failEmitsError = false});
 
   final Set<String> failUrls;
+
+  /// 실제 AudioPlayer처럼 로드 실패가 상태 스트림 오류로도 온다
+  final bool failEmitsError;
   final _states = StreamController<ProcessingState>.broadcast();
   String? url;
   bool playing = false;
@@ -16,7 +19,10 @@ class FakePlayer implements Player {
 
   @override
   Future<void> setUrl(String u) async {
-    if (failUrls.contains(u)) throw Exception('load failed: $u');
+    if (failUrls.contains(u)) {
+      if (failEmitsError) fail();
+      throw Exception('load failed: $u');
+    }
     url = u;
   }
 
