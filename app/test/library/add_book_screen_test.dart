@@ -95,6 +95,7 @@ void main() {
     await tester.enterText(find.byType(TextField), ' 없는책 ');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsNothing);
     await tester.tap(find.text('찾는 책이 없나요? 직접 입력'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, '없는책'), findsOneWidget);
@@ -125,9 +126,11 @@ void main() {
   });
 
   testWidgets('스캔한 책을 찾으면 장르를 묻는다', (tester) async {
+    final added = <(String, Genre)>[];
     await tester.pumpWidget(
       MaterialApp(
         home: AddBookScreen(
+          add: (isbn, {required genre}) async => added.add((isbn, genre)),
           scan: (_) async => _hit.isbn,
           lookup: (_) async => _hit,
         ),
@@ -136,5 +139,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.qr_code_scanner));
     await tester.pumpAndSettle();
     expect(find.text('어떤 분위기의 책인가요?'), findsOneWidget);
+      await tester.tap(find.byIcon(Genre.mystery.icon).last);
+    await tester.pumpAndSettle();
+    expect(added, [(_hit.isbn, Genre.mystery)]);
   });
 }

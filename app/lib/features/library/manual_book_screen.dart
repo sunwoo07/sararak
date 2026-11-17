@@ -22,7 +22,11 @@ class ManualBookScreen extends StatefulWidget {
 }
 
 class _ManualBookScreenState extends State<ManualBookScreen> {
-  late final _title = TextEditingController(text: widget.initialTitle);
+  late final _title = TextEditingController(
+    text: widget.initialTitle == null || widget.initialTitle!.length <= 200
+        ? widget.initialTitle
+        : widget.initialTitle!.substring(0, 200),
+  );
   final _author = TextEditingController();
   final _pages = TextEditingController();
   bool _busy = false;
@@ -75,6 +79,7 @@ class _ManualBookScreenState extends State<ManualBookScreen> {
         children: [
           TextField(
             controller: _title,
+            maxLength: 200,
             autofocus: true,
             decoration: const InputDecoration(labelText: '제목'),
             onChanged: (_) => setState(() {}),
@@ -82,13 +87,17 @@ class _ManualBookScreenState extends State<ManualBookScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _author,
+            maxLength: 100,
             decoration: const InputDecoration(labelText: '저자 (선택)'),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _pages,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(5),
+            ],
             decoration: InputDecoration(
               labelText: '전체 페이지 (선택)',
               errorText: _pagesInvalid ? '1 이상으로 적어 주세요' : null,

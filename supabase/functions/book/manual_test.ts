@@ -10,3 +10,7 @@ Deno.test("parseManual: 제목 공백, 페이지 0이나 소수나 문자열은 
   }
 });
 Deno.test("parseManual: 201자 제목은 null", () => assertEquals(parseManual({ title: "a".repeat(201) }), null));
+Deno.test("parseManual: 101자 저자나 문자열이 아닌 저자는 null", () => {
+  assertEquals(parseManual({ title: "a", author: "a".repeat(101) }), null);
+  assertEquals(parseManual({ title: "a", author: 3 }), null);
+});
