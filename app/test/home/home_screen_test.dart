@@ -65,6 +65,8 @@ void main() {
       },
     );
     expect(calls, 1);
+    expect(find.byIcon(Icons.logout), findsOneWidget);
+    expect(find.text('11월 17일 저녁'), findsOneWidget);
     await t.tap(find.text('다시 불러오기'));
     await t.pump();
     expect(calls, 2);
