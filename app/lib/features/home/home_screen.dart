@@ -45,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // 세션은 go('/session/end')로 떠나 push가 끝나지 않는다. 홈이 다시 만들어지며 initState가 읽는다.
   Future<void> _push(String path) async {
     await context.push(path);
     _reload();
@@ -62,77 +63,90 @@ class _HomeScreenState extends State<HomeScreen> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
-        child: FutureBuilder(
-          future: _data,
-          builder: (context, snap) {
-            if (snap.hasError &&
-                snap.connectionState != ConnectionState.waiting) {
-              return Center(
-                child: TextButton(
-                  onPressed: _reload,
-                  child: const Text('다시 불러오기'),
-                ),
-              );
-            }
-            final d = snap.hasError ? null : snap.data;
-            if (d == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final others = d.books.skip(1).toList();
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('이어서 읽을까요?', style: text.headlineSmall),
-                    ),
-                    Text(
-                      '${formatMonthDay(now)} ${dayPartOf(now).label}',
-                      style: text.bodySmall,
-                    ),
-                    IconButton(
-                      tooltip: '로그아웃',
-                      icon: const Icon(Icons.logout),
-                      onPressed: () => supabase.auth.signOut(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                d.books.isEmpty
-                    ? _AddCard(onTap: () => _push('/add'))
-                    : _ContinueCard(
-                        book: d.books.first,
-                        onStart: () => _push('/session/${d.books.first.isbn}'),
-                      ),
-                const SizedBox(height: 24),
-                _Grass(today: now, read: d.read),
-                if (others.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Text('읽는 중인 다른 책', style: text.titleMedium),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 64 * 1.5 + 12,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        for (final b in others)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: InkWell(
-                              onTap: () => _push('/session/${b.isbn}'),
-                              child: BookCover(url: b.coverUrl, width: 64),
-                            ),
-                          ),
-                      ],
-                    ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(child: Text('이어서 읽을까요?', style: text.headlineSmall)),
+                  Text(
+                    '${formatMonthDay(now)} ${dayPartOf(now).label}',
+                    style: text.bodySmall,
+                  ),
+                  IconButton(
+                    tooltip: '로그아웃',
+                    icon: const Icon(Icons.logout),
+                    onPressed: () => supabase.auth.signOut(),
                   ),
                 ],
-                const SizedBox(height: 32),
-                const Yes24Credit(),
-              ],
-            );
-          },
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder(
+                future: _data,
+                builder: (context, snap) {
+                  if (snap.hasError &&
+                      snap.connectionState != ConnectionState.waiting) {
+                    return Center(
+                      child: TextButton(
+                        onPressed: _reload,
+                        child: const Text('다시 불러오기'),
+                      ),
+                    );
+                  }
+                  final d = snap.hasError ? null : snap.data;
+                  if (d == null) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final others = d.books.skip(1).toList();
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    children: [
+                      d.books.isEmpty
+                          ? _AddCard(onTap: () => _push('/add'))
+                          : _ContinueCard(
+                              book: d.books.first,
+                              onStart: () =>
+                                  _push('/session/${d.books.first.isbn}'),
+                            ),
+                      const SizedBox(height: 24),
+                      _Grass(today: now, read: d.read),
+                      if (others.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Text('읽는 중인 다른 책', style: text.titleMedium),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 64 * 1.5 + 12,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              for (final b in others)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 12),
+                                  child: Tooltip(
+                                    message: b.title,
+                                    child: InkWell(
+                                      onTap: () => _push('/session/${b.isbn}'),
+                                      child: BookCover(
+                                        url: b.coverUrl,
+                                        width: 64,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 32),
+                      const Yes24Credit(),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -181,7 +195,12 @@ class _ContinueCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(book.title, style: text.titleMedium),
+                  Text(
+                    book.title,
+                    style: text.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   if (book.author != null) Text(book.author!),
                   const SizedBox(height: 8),
                   Text(progressLabel(book), style: text.bodySmall),
