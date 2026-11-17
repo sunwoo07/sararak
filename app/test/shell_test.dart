@@ -41,4 +41,33 @@ void main() {
     );
     expect(find.text('at /'), findsOneWidget);
   });
+
+  testWidgets('아이콘 순서는 라우터의 탭 순서를 따른다', (t) async {
+    final router = GoRouter(
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => AppShell(shell: shell),
+          branches: [
+            for (final p in ['/', '/library', '/records'])
+              StatefulShellBranch(
+                routes: [GoRoute(path: p, builder: (_, _) => Text('at $p'))],
+              ),
+          ],
+        ),
+      ],
+    );
+    await t.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+    );
+    await t.pumpAndSettle();
+    expect(
+      t
+          .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+          .map((d) => d.label),
+      ['홈', '서재', '기록'],
+    );
+    await t.tap(find.text('서재'));
+    await t.pumpAndSettle();
+    expect(find.text('at /library'), findsOneWidget);
+  });
 }
