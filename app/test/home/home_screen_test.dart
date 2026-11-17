@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/home/home_screen.dart';
@@ -25,16 +26,18 @@ Future<void> pump(
   double textScale = 1,
 }) async {
   await t.pumpWidget(
-    MaterialApp(
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
-      ),
-      home: HomeScreen(
-        loadBooks: books ?? () async => [],
-        loadSessions: (_) async => sessions,
-        now: () => now ?? DateTime(2026, 11, 17, 19),
+    ProviderScope(
+      child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: HomeScreen(
+          loadBooks: books ?? () async => [],
+          loadSessions: (_) async => sessions,
+          now: () => now ?? DateTime(2026, 11, 17, 19),
+        ),
       ),
     ),
   );

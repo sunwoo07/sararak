@@ -78,119 +78,124 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     );
     final spinning = s.track != null && s.musicOn && !s.paused;
 
-    return PopScope(
-      canPop: false,
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Column(
-              children: [
-                const Spacer(),
-                SizedBox(
-                  width: 180,
-                  height: 200,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      if (s.hasMusic)
-                        Positioned(
-                          right: -10,
-                          bottom: -14,
-                          child: LpDisc(
-                            coverUrl: s.track?.coverUrl,
-                            fallback: row.mood.color,
-                            spinning: spinning,
-                            size: 96,
-                          ),
-                        ),
-                      BookCover(url: s.book.coverUrl),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Text(s.book.title, style: theme.textTheme.titleMedium),
-                if (s.book.author != null)
-                  Text(s.book.author!, style: theme.textTheme.bodySmall),
-                const Yes24Credit(),
-                const SizedBox(height: 28),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+    // 뒤로 가기나 내리기는 세션을 끝내지 않는다. 홈 아래 미니 플레이어에서 돌아온다.
+    return Scaffold(
+      // 내리기 버튼은 겹쳐 띄워 세로 공간을 쓰지 않는다
+      floatingActionButtonLocation: FloatingActionButtonLocation.startTop,
+      floatingActionButton: IconButton(
+        tooltip: '홈으로',
+        icon: const Icon(Icons.keyboard_arrow_down),
+        onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            children: [
+              const Spacer(),
+              SizedBox(
+                width: 180,
+                height: 200,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
                   children: [
-                    Text(
-                      _hms(elapsed),
-                      style: theme.textTheme.displaySmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: s.paused ? theme.disabledColor : null,
+                    if (s.hasMusic)
+                      Positioned(
+                        right: -10,
+                        bottom: -14,
+                        child: LpDisc(
+                          coverUrl: s.track?.coverUrl,
+                          fallback: row.mood.color,
+                          spinning: spinning,
+                          size: 96,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      key: const Key('pause-session'),
-                      tooltip: s.paused ? '다시 읽기' : '잠깐 멈추기',
-                      icon: Icon(s.paused ? Icons.play_arrow : Icons.pause),
-                      onPressed: c.togglePause,
-                    ),
+                    BookCover(url: s.book.coverUrl),
                   ],
                 ),
-                const SizedBox(height: 20),
-                if (s.hasMusic)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ReasonIcons(
-                                  genre: s.book.genre,
-                                  weather: row.weather,
-                                  dayPart: row.dayPart,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  s.track?.title ?? '',
-                                  style: theme.textTheme.titleSmall,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (s.ambientTitle != null)
-                                  Text(
-                                    s.ambientTitle!,
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            key: const Key('toggle-music'),
-                            tooltip: s.musicOn ? '음악 끄기' : '음악 켜기',
-                            icon: Icon(
-                              s.musicOn ? Icons.music_note : Icons.music_off,
-                            ),
-                            onPressed: c.toggleMusic,
-                          ),
-                        ],
-                      ),
+              ),
+              const SizedBox(height: 28),
+              Text(s.book.title, style: theme.textTheme.titleMedium),
+              if (s.book.author != null)
+                Text(s.book.author!, style: theme.textTheme.bodySmall),
+              const Yes24Credit(),
+              const SizedBox(height: 28),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _hms(elapsed),
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: s.paused ? theme.disabledColor : null,
                     ),
                   ),
-                const Spacer(),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () async {
-                      final args = c.endArgs();
-                      await c.stop();
-                      if (context.mounted) {
-                        context.go('/session/end', extra: args);
-                      }
-                    },
-                    child: const Text('읽기 끝내기'),
+                  IconButton(
+                    key: const Key('pause-session'),
+                    tooltip: s.paused ? '다시 읽기' : '잠깐 멈추기',
+                    icon: Icon(s.paused ? Icons.play_arrow : Icons.pause),
+                    onPressed: c.togglePause,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              if (s.hasMusic)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ReasonIcons(
+                                genre: s.book.genre,
+                                weather: row.weather,
+                                dayPart: row.dayPart,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                s.track?.title ?? '',
+                                style: theme.textTheme.titleSmall,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (s.ambientTitle != null)
+                                Text(
+                                  s.ambientTitle!,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          key: const Key('toggle-music'),
+                          tooltip: s.musicOn ? '음악 끄기' : '음악 켜기',
+                          icon: Icon(
+                            s.musicOn ? Icons.music_note : Icons.music_off,
+                          ),
+                          onPressed: c.toggleMusic,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () async {
+                    final args = c.endArgs();
+                    await c.stop();
+                    if (context.mounted) {
+                      context.go('/session/end', extra: args);
+                    }
+                  },
+                  child: const Text('읽기 끝내기'),
+                ),
+              ),
+            ],
           ),
         ),
       ),
