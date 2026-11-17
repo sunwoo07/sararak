@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사라락 디자인 시트</title>
+<!-- 명세: docs/design/DESIGN.md. 외부 의존 없음. -->
+<style>
+  :root { --vinyl:#1A1714; }
+  .light { --surface:#F6F2EA; --low:#F0EBE1; --high:#E7DFD1; --on:#26221C; --soft:#6E665A; --line:#D9CFBF; --primary:#A84E36; --onp:#FFFFFF; }
+  .dark  { --surface:#17150F; --low:#201D17; --high:#2E2A22; --on:#ECE5D8; --soft:#A79E8F; --line:#3D382F; --primary:#E0896C; --onp:#17150F; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif; background:#CFC8BC; color:#26221C; padding:24px 16px; }
+  header { max-width:1240px; margin:0 auto 20px; }
+  header h1 { font-size:24px; font-weight:600; }
+  header p { font-size:14px; color:#4a443b; margin-top:4px; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; max-width:1240px; margin:0 auto; }
+  .panel { background:var(--surface); color:var(--on); border-radius:16px; padding:20px; }
+  .panel > h2 { font-size:12px; letter-spacing:.08em; color:var(--soft); font-weight:600; margin:28px 0 12px; }
+  .panel > h2:first-child { margin-top:0; }
+  .swatches { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .sw { border-radius:12px; overflow:hidden; background:var(--low); font-size:11px; }
+  .sw i { display:block; height:44px; border-bottom:1px solid var(--line); }
+  .sw span { display:block; padding:6px 8px; color:var(--soft); line-height:1.4; }
+  .sw b { color:var(--on); font-weight:600; }
+  .type div { display:flex; align-items:baseline; gap:12px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .type small { width:110px; flex:none; font-size:11px; color:var(--soft); }
+  .row { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .cover { width:96px; height:144px; border-radius:4px; background:linear-gradient(160deg,#5B7DB1,#2E3A6B); box-shadow:0 4px 12px rgba(0,0,0,.18); position:relative; z-index:1; }
+  .cover.empty { background:var(--high); display:grid; place-items:center; color:var(--soft); }
+  .lp { width:110px; height:110px; border-radius:50%; background:var(--vinyl); display:grid; place-items:center; box-shadow:0 4px 12px rgba(0,0,0,.18); position:relative; }
+  .dark .lp { outline:1px solid var(--line); }
+  .lp::before { content:""; position:absolute; inset:16%; border-radius:50%; border:1px solid rgba(255,255,255,.06); }
+  .lp i { width:40%; height:40%; border-radius:50%; background:#D9A441; }
+  .stage { position:relative; width:200px; height:200px; }
+  .stage .cover { position:absolute; left:0; top:0; width:120px; height:180px; }
+  .stage .lp { position:absolute; left:65px; top:90px; }
+  .chip { display:inline-flex; gap:8px; padding:4px 10px; border-radius:999px; background:var(--high); color:var(--soft); }
+  .chip svg, .nav svg, .cover svg { width:16px; height:16px; fill:currentColor; }
+  .card { background:var(--low); border-radius:16px; padding:16px; display:flex; gap:12px; }
+  .card .cover { width:48px; height:72px; }
+  .t-title { font-size:16px; font-weight:600; }
+  .t-body { font-size:14px; line-height:1.5; color:var(--soft); }
+  .t-small { font-size:12px; color:var(--soft); }
+  .bar { height:3px; border-radius:2px; background:var(--high); margin-top:10px; }
+  .bar i { display:block; height:100%; width:42%; border-radius:2px; background:var(--primary); }
+  .btn { height:52px; border-radius:999px; padding:0 24px; font:600 15px inherit; font-family:inherit; border:0; cursor:default; }
+  .btn.fill { background:var(--primary); color:var(--onp); }
+  .btn.line { background:none; color:var(--primary); border:1px solid var(--line); }
+  .btn.text { background:none; color:var(--primary); padding:0 12px; }
+  .nav { display:flex; justify-content:space-around; height:64px; align-items:center; border-top:1px solid var(--line); }
+  .nav div { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; font-weight:500; color:var(--soft); }
+  .nav div span { padding:4px 20px; border-radius:999px; line-height:0; }
+  .nav svg { width:22px; height:22px; }
+  .nav .on { color:var(--on); }
+  .nav .on span { background:color-mix(in srgb,var(--primary) 14%,transparent); }
+  .grass { display:grid; grid-template-rows:repeat(7,12px); grid-auto-flow:column; grid-auto-columns:12px; gap:3px; }
+  .grass i { border-radius:2px; background:var(--high); }
+  .grass i.l1 { background:color-mix(in srgb,var(--primary) 30%,transparent); }
+  .grass i.l2 { background:color-mix(in srgb,var(--primary) 60%,transparent); }
+  .grass i.l3 { background:var(--primary); }
+  .strip { display:flex; height:12px; border-radius:4px; overflow:hidden; }
+  .mood { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .mood div { font-size:11px; color:var(--soft); text-align:center; }
+  .mood i { display:block; width:40px; height:40px; margin:0 auto 4px; border-radius:50%; border:12px solid var(--vinyl); }
+  .icon { display:flex; gap:20px; align-items:end; }
+  .icon svg { border-radius:22%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>사라락 디자인 시트</h1>
+  <p>왼쪽 라이트, 오른쪽 다크. 명세는 DESIGN.md, 구현은 app/lib/core/theme.dart.</p>
+</header>
+<div class="cols" id="cols"></div>
+
+<template id="appicon">
+  <svg viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#F6F2EA"/><circle cx="562" cy="557" r="250" fill="#1A1714"/><circle cx="562" cy="557" r="205" fill="none" stroke="#3A342C" stroke-width="6"/><circle cx="562" cy="557" r="165" fill="none" stroke="#3A342C" stroke-width="6"/><circle cx="562" cy="557" r="84" fill="#D9A441"/><circle cx="562" cy="557" r="14" fill="#F6F2EA"/><rect x="212" y="217" width="300" height="450" rx="18" fill="#A84E36"/><rect x="212" y="217" width="34" height="450" rx="12" fill="#8C3F2B"/><rect x="228" y="217" width="18" height="450" fill="#8C3F2B"/><rect x="292" y="312" width="160" height="14" rx="7" fill="#F6F2EA" opacity=".85"/><rect x="292" y="346" width="104" height="14" rx="7" fill="#F6F2EA" opacity=".55"/></svg>
+</template>
+
+<script>
+// Material Symbols 모양을 단순화한 path (오프라인용 그림. 앱은 Icons.* 사용)
+const I = {
+  book: '<svg viewBox="0 0 24 24"><path d="M4 5.5C6 4 9 4 11 5.5V19c-2-1.5-5-1.5-7 0zM13 5.5c2-1.5 5-1.5 7 0V19c-2-1.5-5-1.5-7 0z"/></svg>',
+  rain: '<svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 7.5 3.8 3.8 0 0 1 17 15zM8 17l-1 3h1.6l1-3zm4 0-1 3h1.6l1-3zm4 0-1 3h1.6l1-3z"/></svg>',
+  night: '<svg viewBox="0 0 24 24"><path d="M14 3a9 9 0 1 0 7 14.5A8 8 0 0 1 14 3z"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24"><path d="M5 5h3V3h2v2h4V3h2v2h3v15H5zm2 5v8h10v-8z"/></svg>',
+};
+const light = ['#F6F2EA','surface'], c = (hex, name, role) =>
+  `<div class="sw"><i style="background:${hex}"></i><span><b>${role}</b><br>${name} ${hex}</span></div>`;
+const tokens = {
+  light: [['#F6F2EA','paper','surface'],['#F0EBE1','paperLow','containerLow'],['#E7DFD1','paperHigh','containerHighest'],['#26221C','ink','onSurface'],['#6E665A','inkSoft','onSurfaceVariant'],['#D9CFBF','line','outlineVariant'],['#A84E36','ribbon','primary'],['#FFFFFF','white','onPrimary'],['#1A1714','vinyl','LP 판']],
+  dark: [['#17150F','night','surface'],['#201D17','nightLow','containerLow'],['#2E2A22','nightHigh','containerHighest'],['#ECE5D8','moon','onSurface'],['#A79E8F','moonSoft','onSurfaceVariant'],['#3D382F','nightLine','outlineVariant'],['#E0896C','ember','primary'],['#17150F','night','onPrimary'],['#1A1714','vinyl','LP 판']],
+};
+const moods = [['고요','#9FB3C8'],['따스함','#D9A441'],['몽환','#B9A7D9'],['긴장','#1F5C5C'],['어둠','#2B2B2E'],['우수','#8A8F96'],['집중','#7A8450'],['경쾌','#E8D44D'],['서사','#7A2E3A'],['경이','#2E3A6B']];
+const weather = [['#F2C14E',3],['#5B7DB1',5],['#5B7DB1',2],['#9AA5B1',4],['#DCE6F0',3],['#BDBDBD',1],['#F2C14E',2]];
+const type = [['displayMedium 48','01:24:09','font-size:48px;font-weight:300;font-variant-numeric:tabular-nums'],['headlineSmall 24','이어서 읽을까요?','font-size:24px;font-weight:600'],['titleLarge 20','소년이 온다','font-size:20px;font-weight:600'],['titleMedium 16','Gymnopedie No 1','font-size:16px;font-weight:600'],['titleSmall 14','읽는 중인 다른 책','font-size:14px;font-weight:600'],['bodyMedium 14','한강','font-size:14px'],['bodySmall 12','11월 10일 저녁','font-size:12px'],['labelLarge 15','읽기 시작','font-size:15px;font-weight:600'],['labelSmall 11','서재','font-size:11px;font-weight:500']];
+// 같은 무작위 잔디가 두 패널에 나오게 고정 시드
+let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+const grass = Array.from({length: 84}, () => { const r = rnd(); return r < .45 ? '' : r < .7 ? 'l1' : r < .88 ? 'l2' : 'l3'; });
+
+const logo = (dk, h, withWord) => `<svg height="${h}" viewBox="0 0 ${withWord?344:122} 120"><g transform="scale(0.2034) translate(-212 -217)"><circle cx="562" cy="557" r="${dk?246:250}" fill="#1A1714" ${dk?'stroke="#5A5246" stroke-width="10"':''}/><circle cx="562" cy="557" r="84" fill="#D9A441"/><circle cx="562" cy="557" r="18" fill="#F6F2EA"/><rect x="212" y="217" width="300" height="450" rx="22" fill="#A84E36"/><rect x="292" y="312" width="160" height="22" rx="11" fill="#F6F2EA" opacity=".85"/></g>${withWord?`<g transform="translate(146 26) scale(0.58)" fill="none" stroke="${dk?'#ECE5D8':'#26221C'}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22 L10 102 M31 55 L62 102 M84 14 V108 M84 60 H104"/><path transform="translate(118 0)" d="M8 22 H58 V60 H8 V100 H62 M84 14 V108 M84 60 H104"/><path transform="translate(236 0)" d="M8 14 H58 V38 H8 V62 H62 M84 8 V68 M84 38 H104 M10 84 H80 V112"/></g>`:''}</svg>`;
+const panel = mode => `<section class="panel ${mode}">
+  <h2>색 토큰 (${mode === 'light' ? '라이트' : '다크'})</h2>
+  <div class="swatches">${tokens[mode].map(t => c(...t)).join('')}</div>
+  <h2>무드 색 (LP 라벨)</h2>
+  <div class="mood">${moods.map(([n, h]) => `<div><i style="background:${h}"></i>${n}</div>`).join('')}</div>
+  <h2>글꼴 단계</h2>
+  <div class="type">${type.map(([k, t, st]) => `<div><small>${k}</small><span style="${st}">${t}</span></div>`).join('')}</div>
+  <h2>표지와 LP (세션 화면 구도)</h2>
+  <div class="row"><div class="stage"><div class="lp"><i></i></div><div class="cover"></div></div><div class="cover empty">${I.book}</div></div>
+  <h2>이유 아이콘 칩</h2>
+  <span class="chip">${I.book}${I.rain}${I.night}</span>
+  <h2>카드 (세션 카드)</h2>
+  <div class="card"><div class="cover"></div><div style="flex:1"><div class="t-title">소년이 온다</div><div class="t-body">42분, p.120→158</div><div style="margin-top:8px"><span class="chip">${I.book}${I.rain}${I.night}</span></div><div class="bar"><i></i></div></div></div>
+  <h2>버튼</h2>
+  <div class="row"><button class="btn fill">읽기 시작</button><button class="btn line">건너뛰기</button><button class="btn text">더 보기</button></div>
+  <h2>잔디 (12주)</h2>
+  <div class="grass">${grass.map(l => `<i class="${l}"></i>`).join('')}</div>
+  <h2>날씨 띠 (이 책의 사운드트랙)</h2>
+  <div class="strip">${weather.map(([h, f]) => `<i style="background:${h};flex:${f}"></i>`).join('')}</div>
+  <div class="row t-small" style="margin-top:8px;gap:12px"><span>맑음 #F2C14E</span><span>흐림 #9AA5B1</span><span>비 #5B7DB1</span><span>눈 #DCE6F0</span><span>모름 #BDBDBD</span></div>
+  <h2>하단 탭</h2>
+  <nav class="nav"><div class="on"><span>${I.home}</span>홈</div><div><span>${I.book}</span>서재</div><div><span>${I.cal}</span>기록</div></nav>
+  <h2>로고 (홈 머리줄 높이 28)</h2>
+  <div class="row">${logo(mode === 'dark', 28, true)}${logo(mode === 'dark', 28, false)}${logo(mode === 'dark', 56, true)}</div>
+  <h2>앱 아이콘</h2>
+  <div class="icon">${[96, 48, 24].map(w => document.getElementById('appicon').innerHTML.replace('<svg', `<svg width="${w}" height="${w}"`)).join('')}</div>
+</section>`;
+document.getElementById('cols').innerHTML = panel('light') + panel('dark');
+</script>
+</body>
+</html>
