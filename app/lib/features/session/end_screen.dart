@@ -5,16 +5,26 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/widgets/lp_disc.dart';
+import '../finish/finish_form.dart';
+import '../library/book_actions.dart';
 import 'end_input.dart';
 import 'session_controller.dart' show sessionRepositoryProvider;
 
-typedef SaveFn = Future<void> Function({int? endPage, bool? liked});
+typedef SaveFn = Future<bool> Function({int? endPage, bool? liked});
 
 class EndScreen extends StatefulWidget {
-  const EndScreen({super.key, required this.args, required this.onSave});
+  const EndScreen({
+    super.key,
+    required this.args,
+    required this.onSave,
+    required this.onReview,
+    required this.onDone,
+  });
 
   final EndArgs args;
   final SaveFn onSave;
+  final Future<void> Function({int? rating, String? review}) onReview;
+  final VoidCallback onDone;
 
   @override
   State<EndScreen> createState() => _EndScreenState();
@@ -26,6 +36,7 @@ class _EndScreenState extends State<EndScreen> {
   );
   bool? _liked;
   bool _saving = false;
+  bool _finishStep = false;
 
   @override
   void dispose() {
@@ -37,12 +48,18 @@ class _EndScreenState extends State<EndScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await widget.onSave(
+      final finished = await widget.onSave(
         endPage: skip
             ? null
             : parseEndPage(_page.text, totalPages: widget.args.book.pages),
         liked: skip ? null : _liked,
       );
+      if (!mounted) return;
+      if (finished) {
+        setState(() => _finishStep = true);
+      } else {
+        widget.onDone();
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
@@ -61,6 +78,23 @@ class _EndScreenState extends State<EndScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final pages = a.book.pages;
+
+    if (_finishStep) {
+      return PopScope(
+        canPop: false,
+        child: Scaffold(
+          body: SafeArea(
+            child: FinishForm(
+              onSave: ({rating, review}) async {
+                await widget.onReview(rating: rating, review: review);
+                widget.onDone();
+              },
+              onSkip: widget.onDone,
+            ),
+          ),
+        ),
+      );
+    }
 
     return PopScope(
       canPop: false,
@@ -162,8 +196,14 @@ class EndRoute extends ConsumerWidget {
     }
     return EndScreen(
       args: a,
-      onSave: ({endPage, liked}) async {
-        await saveSession(
+      onReview: ({rating, review}) => ref
+          .read(bookActionsProvider)
+          .saveReview(a.book.isbn, rating: rating, review: review),
+      onDone: () {
+        if (context.mounted) context.go('/');
+      },
+      onSave: ({endPage, liked}) {
+        return saveSession(
           repo: ref.read(sessionRepositoryProvider),
           row: a.row,
           book: a.book,
@@ -171,7 +211,6 @@ class EndRoute extends ConsumerWidget {
           endPage: endPage,
           liked: liked,
         );
-        if (context.mounted) context.go('/');
       },
     );
   }
