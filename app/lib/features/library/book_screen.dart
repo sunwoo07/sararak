@@ -27,6 +27,8 @@ typedef _Loaded = ({
   BookReplay? replay,
 });
 
+class _NotFound implements Exception {}
+
 class BookScreen extends ConsumerStatefulWidget {
   const BookScreen({
     super.key,
@@ -54,7 +56,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
       (widget.loadBook ?? () => myBook(widget.isbn))(),
       (widget.loadSessions ?? () => repo.endedSessions(isbn: widget.isbn))(),
     ).wait;
-    if (book == null) throw StateError('no book');
+    if (book == null) throw _NotFound();
     final rep = representative(sessions);
     BookReplay? replay;
     try {
@@ -74,7 +76,9 @@ class _BookScreenState extends ConsumerState<BookScreen> {
       final d = snap.data;
       return Scaffold(
         appBar: AppBar(actions: [if (d != null) _menu(d)]),
-        body: snap.hasError
+        body: snap.error is _NotFound
+            ? const Center(child: Text('책을 찾을 수 없어요'))
+            : snap.hasError
             ? ReloadButton(onPressed: _reload)
             : d == null
             ? const Center(child: CircularProgressIndicator())
