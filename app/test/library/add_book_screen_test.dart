@@ -139,7 +139,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.qr_code_scanner));
     await tester.pumpAndSettle();
     expect(find.text('어떤 분위기의 책인가요?'), findsOneWidget);
-      await tester.tap(find.byIcon(Genre.mystery.icon).last);
+    await tester.tap(find.byIcon(Genre.mystery.icon).last);
     await tester.pumpAndSettle();
     expect(added, [(_hit.isbn, Genre.mystery)]);
   });
