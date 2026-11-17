@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/home/home_screen.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/session/session_repository.dart';
+import 'package:sararak/features/sound/sound_types.dart';
 
 MyBook book(String isbn, String title, {DateTime? lastReadAt}) => MyBook(
   isbn: isbn,
@@ -20,12 +21,19 @@ Future<void> pump(
   WidgetTester t, {
   Future<List<MyBook>> Function()? books,
   DateTime? now,
+  List<PastSession> sessions = const [],
+  double textScale = 1,
 }) async {
   await t.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: HomeScreen(
         loadBooks: books ?? () async => [],
-        loadSessions: (_) async => <PastSession>[],
+        loadSessions: (_) async => sessions,
         now: () => now ?? DateTime(2026, 11, 17, 19),
       ),
     ),
@@ -65,8 +73,8 @@ void main() {
       },
     );
     expect(calls, 1);
+    expect(find.text('사라락'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
-    expect(find.text('11월 17일 저녁'), findsOneWidget);
     await t.tap(find.text('다시 불러오기'));
     await t.pump();
     expect(calls, 2);
@@ -78,11 +86,20 @@ void main() {
     expect(find.text('11월 17일 저녁'), findsOneWidget);
   });
 
-  testWidgets('잔디 이번 주 열도 일요일 행에서 시작한다', (t) async {
+  testWidgets('잔디는 위가 오래된 주, 이번 주도 일요일 열에서 시작한다', (t) async {
     await pump(t, now: DateTime(2026, 11, 17, 19));
+    final first = t.getTopLeft(find.byKey(const ValueKey('grass-0-0')));
+    final last = t.getTopLeft(find.byKey(const ValueKey('grass-11-0')));
+    expect(last.dx, first.dx);
+    expect(last.dy, greaterThan(first.dy));
+    expect(find.text('수'), findsOneWidget);
+  });
+
+  testWidgets('잔디가 제목 줄 위에', (t) async {
+    await pump(t);
     expect(
-      t.getTopLeft(find.byKey(const ValueKey('grass-11-0'))).dy,
-      t.getTopLeft(find.byKey(const ValueKey('grass-0-0'))).dy,
+      t.getTopLeft(find.byKey(const ValueKey('grass-11-2'))).dy,
+      lessThan(t.getTopLeft(find.text('이어서 읽을까요?')).dy),
     );
   });
 
@@ -103,5 +120,50 @@ void main() {
     expect(find.text('다시 불러오기'), findsNothing);
     c.complete([]);
     await t.pump();
+  });
+
+  group('잔디 360dp 폭', () {
+    Future<void> phone(WidgetTester t, {double textScale = 1}) async {
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await pump(
+        t,
+        now: DateTime(2026, 11, 17, 19),
+        textScale: textScale,
+        sessions: [
+          PastSession(
+            id: 's',
+            isbn: 'a',
+            startedAt: DateTime(2026, 11, 16, 20),
+            endedAt: DateTime(2026, 11, 16, 21),
+            pausedMs: 0,
+            mood: Mood.calm,
+            dayPart: DayPart.evening,
+            ambientKey: 'k',
+            trackCount: 0,
+          ),
+        ],
+      );
+    }
+
+    testWidgets('넘침 없이 12주가 화면 안에, 월 라벨과 요약 라벨', (t) async {
+      await phone(t);
+      expect(t.takeException(), isNull);
+      expect(
+        t.getBottomRight(find.byKey(const ValueKey('grass-11-2'))).dx,
+        lessThanOrEqualTo(360),
+      );
+      for (final m in ['9월', '10월', '11월']) {
+        expect(find.text(m), findsOneWidget);
+      }
+      expect(find.bySemanticsLabel('최근 12주 독서 기록, 읽은 날 1일'), findsOneWidget);
+    });
+
+    testWidgets('글꼴 배율 2배에서도 넘침 없음', (t) async {
+      await phone(t, textScale: 2);
+      expect(t.takeException(), isNull);
+      expect(find.text('11월'), findsOneWidget);
+    });
   });
 }

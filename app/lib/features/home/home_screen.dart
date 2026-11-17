@@ -9,6 +9,7 @@ import '../library/book_repository.dart';
 import '../session/session_repository.dart';
 import '../sound/sound_types.dart';
 import 'home_data.dart';
+import 'sararak_logo.dart';
 
 typedef _Loaded = ({List<MyBook> books, Map<DateTime, Duration> read});
 
@@ -66,14 +67,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
               child: Row(
                 children: [
-                  Expanded(child: Text('이어서 읽을까요?', style: text.headlineSmall)),
-                  Text(
-                    '${formatMonthDay(now)} ${dayPartOf(now).label}',
-                    style: text.bodySmall,
-                  ),
+                  const SararakLogo(),
+                  const Spacer(),
                   IconButton(
                     tooltip: '로그아웃',
                     icon: const Icon(Icons.logout),
@@ -101,8 +99,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   }
                   final others = d.books.skip(1).toList();
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     children: [
+                      _Grass(today: now, read: d.read),
+                      const SizedBox(height: 24),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Flexible(
+                            child: Text('이어서 읽을까요?', style: text.headlineSmall),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${formatMonthDay(now)} ${dayPartOf(now).label}',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       d.books.isEmpty
                           ? _AddCard(onTap: () => _push('/add'))
                           : _ContinueCard(
@@ -110,8 +125,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               onStart: () =>
                                   _push('/session/${d.books.first.isbn}'),
                             ),
-                      const SizedBox(height: 24),
-                      _Grass(today: now, read: d.read),
                       if (others.isNotEmpty) ...[
                         const SizedBox(height: 24),
                         Text('읽는 중인 다른 책', style: text.titleMedium),
@@ -220,11 +233,14 @@ class _ContinueCard extends StatelessWidget {
   }
 }
 
+/// 위에 요일 머리줄, 아래로 주를 쌓는다(위가 오래된 주). 달이 시작하는 줄 왼쪽에 월 이름.
 class _Grass extends StatelessWidget {
   const _Grass({required this.today, required this.read});
 
   final DateTime today;
   final Map<DateTime, Duration> read;
+
+  static const _gap = 3.0;
 
   @override
   Widget build(BuildContext context) {
@@ -232,38 +248,105 @@ class _Grass extends StatelessWidget {
     final days = grassDays(today);
     final end = DateTime(today.year, today.month, today.day);
     const alpha = [0.0, 0.3, 0.6, 1.0];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var w = 0; w < 12; w++)
-          Padding(
-            padding: EdgeInsets.only(left: w == 0 ? 0 : 3),
-            child: Column(
-              children: [
-                for (var i = 0; i < 7; i++)
-                  if (!days[w * 7 + i].isAfter(end))
-                    Container(
-                      key: ValueKey('grass-$w-$i'),
-                      width: 12,
-                      height: 12,
-                      margin: EdgeInsets.only(top: i == 0 ? 0 : 3),
-                      decoration: BoxDecoration(
-                        color: () {
-                          final l = grassLevel(
-                            read[days[w * 7 + i]] ?? Duration.zero,
-                          );
-                          return l == 0
-                              ? c.surfaceContainerHighest
-                              : c.primary.withValues(alpha: alpha[l]);
-                        }(),
-                        borderRadius: BorderRadius.circular(2),
+    final readDays = days
+        .where(
+          (d) => !d.isAfter(end) && grassLevel(read[d] ?? Duration.zero) > 0,
+        )
+        .length;
+    return Semantics(
+      label: '최근 12주 독서 기록, 읽은 날 $readDays일',
+      child: ExcludeSemantics(
+        // 라벨은 칸 크기에 맞춘 보조 표시라 너무 커지지 않게 묶는다. 내용은 Semantics 라벨이 전한다.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final style = Theme.of(context).textTheme.labelSmall!
+                  .copyWith(color: c.onSurfaceVariant, height: 1);
+              final scaled = MediaQuery.textScalerOf(context)
+                  .scale(style.fontSize!);
+              final gutter = scaled * 2.4 + 6; // '10월' 너비
+              // 12줄이라 홈을 너무 차지하지 않게 칸에 상한을 둔다.
+              final cell = ((box.maxWidth - gutter - 6 * _gap) / 7).clamp(
+                8.0,
+                18.0,
+              );
+              Widget label(String s) => Text(s, style: style, softWrap: false);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(width: gutter),
+                      for (var i = 0; i < 7; i++)
+                        Padding(
+                          padding: EdgeInsets.only(left: i == 0 ? 0 : _gap),
+                          child: SizedBox(
+                            width: cell,
+                            child: Center(child: label('일월화수목금토'[i])),
+                          ),
+                        ),
+                    ],
+                  ),
+                  for (var w = 0; w < 12; w++)
+                    Padding(
+                      padding: const EdgeInsets.only(top: _gap),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: gutter,
+                            height: cell,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child:
+                                  days
+                                      .skip(w * 7)
+                                      .take(7)
+                                      .any((d) => d.day == 1)
+                                  ? label('${days[w * 7 + 6].month}월')
+                                  : null,
+                            ),
+                          ),
+                          for (var i = 0; i < 7; i++)
+                            Padding(
+                              padding: EdgeInsets.only(left: i == 0 ? 0 : _gap),
+                              child: days[w * 7 + i].isAfter(end)
+                                  ? SizedBox.square(dimension: cell)
+                                  : Container(
+                                      key: ValueKey('grass-$w-$i'),
+                                      width: cell,
+                                      height: cell,
+                                      decoration: BoxDecoration(
+                                        color: () {
+                                          final l = grassLevel(
+                                            read[days[w * 7 + i]] ??
+                                                Duration.zero,
+                                          );
+                                          return l == 0
+                                              ? c.surfaceContainerHighest
+                                              : c.primary.withValues(
+                                                  alpha: alpha[l],
+                                                );
+                                        }(),
+                                        border: days[w * 7 + i] == end
+                                            ? Border.all(
+                                                color: c.onSurface,
+                                                width: 1.5,
+                                              )
+                                            : null,
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    ),
+                            ),
+                        ],
                       ),
                     ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
-      ],
+        ),
+      ),
     );
   }
 }
