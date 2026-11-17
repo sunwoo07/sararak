@@ -59,7 +59,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _select(int i) {
-    if (i != widget.shell.currentIndex) {
+    if (i != widget.shell.currentIndex && ref.exists(replayProvider)) {
       ref.read(replayProvider.notifier).stop();
     }
     widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);

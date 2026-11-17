@@ -15,7 +15,8 @@ class ReplayButton extends ConsumerStatefulWidget {
   ConsumerState<ReplayButton> createState() => _ReplayButtonState();
 }
 
-class _ReplayButtonState extends ConsumerState<ReplayButton> {
+class _ReplayButtonState extends ConsumerState<ReplayButton>
+    with AutomaticKeepAliveClientMixin {
   // dispose에서는 ref를 쓸 수 없어 미리 잡아 둔다
   late final ReplayController _replay;
   late final ProviderContainer _container;
@@ -51,8 +52,18 @@ class _ReplayButtonState extends ConsumerState<ReplayButton> {
     super.dispose();
   }
 
+  // 재생 중인 카드는 스크롤로 캐시에서 밀려나도 dispose되지 않게 붙들어 둔다
+  @override
+  bool get wantKeepAlive => _playing;
+  bool _playing = false;
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    ref.listen(replayProvider, (_, next) {
+      _playing = next?.sessionId == widget.session.id;
+      updateKeepAlive();
+    });
     if (widget.session.trackCount == 0) return const SizedBox.shrink();
     final playing = ref.watch(replayProvider)?.sessionId == widget.session.id;
     final sessionOpen = ref.watch(sessionControllerProvider) != null;
