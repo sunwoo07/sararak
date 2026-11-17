@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/home/home_screen.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/session/session_repository.dart';
+import 'package:sararak/features/sound/sound_types.dart';
 
 MyBook book(String isbn, String title, {DateTime? lastReadAt}) => MyBook(
   isbn: isbn,
@@ -20,12 +21,19 @@ Future<void> pump(
   WidgetTester t, {
   Future<List<MyBook>> Function()? books,
   DateTime? now,
+  List<PastSession> sessions = const [],
+  double textScale = 1,
 }) async {
   await t.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: HomeScreen(
         loadBooks: books ?? () async => [],
-        loadSessions: (_) async => <PastSession>[],
+        loadSessions: (_) async => sessions,
         now: () => now ?? DateTime(2026, 11, 17, 19),
       ),
     ),
@@ -103,5 +111,50 @@ void main() {
     expect(find.text('다시 불러오기'), findsNothing);
     c.complete([]);
     await t.pump();
+  });
+
+  group('잔디 360dp 폭', () {
+    Future<void> phone(WidgetTester t, {double textScale = 1}) async {
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await pump(
+        t,
+        now: DateTime(2026, 11, 17, 19),
+        textScale: textScale,
+        sessions: [
+          PastSession(
+            id: 's',
+            isbn: 'a',
+            startedAt: DateTime(2026, 11, 16, 20),
+            endedAt: DateTime(2026, 11, 16, 21),
+            pausedMs: 0,
+            mood: Mood.calm,
+            dayPart: DayPart.evening,
+            ambientKey: 'k',
+            trackCount: 0,
+          ),
+        ],
+      );
+    }
+
+    testWidgets('넘침 없이 12주가 화면 안에, 월 라벨과 요약 라벨', (t) async {
+      await phone(t);
+      expect(t.takeException(), isNull);
+      expect(
+        t.getBottomRight(find.byKey(const ValueKey('grass-11-2'))).dx,
+        lessThanOrEqualTo(360),
+      );
+      for (final m in ['9월', '10월', '11월']) {
+        expect(find.text(m), findsOneWidget);
+      }
+      expect(find.bySemanticsLabel('최근 12주 독서 기록, 읽은 날 1일'), findsOneWidget);
+    });
+
+    testWidgets('글꼴 배율 2배에서도 넘침 없음', (t) async {
+      await phone(t, textScale: 2);
+      expect(t.takeException(), isNull);
+      expect(find.text('11월'), findsOneWidget);
+    });
   });
 }
