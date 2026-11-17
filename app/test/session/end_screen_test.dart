@@ -139,4 +139,25 @@ void main() {
     expect(find.text('다 읽었어요'), findsNothing);
     expect(done.length, 1);
   });
+
+  testWidgets('완독 단계 저장은 별점을 리뷰로 보내고 끝낸다', (tester) async {
+    final done = <int>[];
+    final reviews = <({int? rating, String? review})>[];
+    await pumpEnd(
+      tester,
+      minutes: 42,
+      prefill: 280,
+      finished: true,
+      done: done,
+      reviews: reviews,
+    );
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.star_border).at(3));
+    await tester.pump();
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(reviews.single.rating, 4);
+    expect(done.length, 1);
+  });
 }

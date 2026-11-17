@@ -84,12 +84,17 @@ class _EndScreenState extends State<EndScreen> {
         canPop: false,
         child: Scaffold(
           body: SafeArea(
-            child: FinishForm(
-              onSave: ({rating, review}) async {
-                await widget.onReview(rating: rating, review: review);
-                widget.onDone();
-              },
-              onSkip: widget.onDone,
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: FinishForm(
+                  onSave: ({rating, review}) async {
+                    await widget.onReview(rating: rating, review: review);
+                    widget.onDone();
+                  },
+                  onSkip: widget.onDone,
+                ),
+              ),
             ),
           ),
         ),
