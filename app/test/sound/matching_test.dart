@@ -101,4 +101,50 @@ void main() {
     expect(Weather.fromKey(null), isNull);
     expect(Mood.fromKey('melancholy'), Mood.melancholy);
   });
+
+  group('pickAmbientTrack', () {
+    final rain1 = Track(
+      id: 'r1',
+      kind: 'ambient',
+      title: '빗소리 1',
+      url: 'u',
+      moods: ['rain'],
+    );
+    final rain2 = Track(
+      id: 'r2',
+      kind: 'ambient',
+      title: '빗소리 2',
+      url: 'u',
+      moods: ['rain'],
+    );
+    final song = Track(
+      id: 'm',
+      kind: 'music',
+      title: '곡',
+      url: 'u',
+      moods: ['rain'],
+    );
+    final all = [rain1, rain2, song];
+
+    test('id가 목록에 있으면 그 음원', () {
+      expect(
+        pickAmbientTrack(all, key: 'rain', id: 'r2', rng: Random(0)),
+        rain2,
+      );
+    });
+    test('id가 없거나 지워졌으면 key의 ambient 후보 중 하나', () {
+      for (final id in [null, 'gone']) {
+        expect(
+          [rain1, rain2],
+          contains(pickAmbientTrack(all, key: 'rain', id: id, rng: Random(0))),
+        );
+      }
+    });
+    test('music은 후보가 아니다, 후보가 없으면 null', () {
+      expect(
+        pickAmbientTrack([song], key: 'rain', id: null, rng: Random(0)),
+        isNull,
+      );
+    });
+  });
 }

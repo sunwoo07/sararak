@@ -104,6 +104,7 @@ class SessionController extends Notifier<SessionState?> {
     );
     final mood = pickMood(scores, _rng);
     final ambientKey = pickAmbient(weather, part, _rng);
+    final ambient = pickAmbientTrack(catalog, key: ambientKey, rng: _rng);
     final row = await _repo.createSession(
       isbn: book.isbn,
       startPage: book.currentPage,
@@ -111,9 +112,10 @@ class SessionController extends Notifier<SessionState?> {
       weather: weather,
       part: part,
       ambientKey: ambientKey,
+      ambientId: ambient?.id,
     );
     _position = 0;
-    await _play(row, book, catalog);
+    await _play(row, book, catalog, ambient);
   }
 
   Future<void> _restore(SessionRow row, MyBook book) async {
@@ -122,18 +124,23 @@ class SessionController extends Notifier<SessionState?> {
       _repo.nextPosition(row.id),
     ).wait;
     _position = next;
-    await _play(row, book, catalog);
+    final ambient = pickAmbientTrack(
+      catalog,
+      key: row.ambientKey,
+      id: row.ambientId,
+      rng: _rng,
+    );
+    await _play(row, book, catalog, ambient);
     if (row.pausedAt != null) await _audio.pauseAll();
   }
 
-  Future<void> _play(SessionRow row, MyBook book, List<Track> catalog) async {
+  Future<void> _play(
+    SessionRow row,
+    MyBook book,
+    List<Track> catalog,
+    Track? ambient,
+  ) async {
     final playlist = buildPlaylist(catalog, row.mood, _rng);
-    final ambients = catalog
-        .where((t) => t.kind == 'ambient' && t.moods.contains(row.ambientKey))
-        .toList();
-    final ambient = ambients.isEmpty
-        ? null
-        : ambients[_rng.nextInt(ambients.length)];
     state = SessionState(
       row: row,
       book: book,

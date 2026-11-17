@@ -60,6 +60,21 @@ String pickAmbient(Weather? weather, DayPart part, Random rng) {
   };
 }
 
+/// 기록된 id의 환경음, 없거나 지워졌으면 key에 맞는 ambient 중 무작위
+Track? pickAmbientTrack(
+  List<Track> catalog, {
+  required String key,
+  String? id,
+  required Random rng,
+}) {
+  final ambients = catalog.where((t) => t.kind == 'ambient').toList();
+  for (final t in ambients) {
+    if (t.id == id) return t;
+  }
+  final inKey = ambients.where((t) => t.moods.contains(key)).toList();
+  return inKey.isEmpty ? null : inKey[rng.nextInt(inKey.length)];
+}
+
 /// 좋아요 +0.5, 별로 -0.5, 무드별 ±2로 자른다
 Map<Mood, double> ratingWeights(Iterable<({Mood mood, bool liked})> ratings) {
   final w = <Mood, double>{};

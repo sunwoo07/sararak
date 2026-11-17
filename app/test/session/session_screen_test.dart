@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/library/book_repository.dart';
-import 'package:sararak/features/session/lp_disc.dart';
+import 'package:sararak/core/widgets/lp_disc.dart';
 import 'package:sararak/features/session/session_controller.dart';
 import 'package:sararak/features/session/session_repository.dart';
 import 'package:sararak/features/session/session_screen.dart';
@@ -53,6 +53,7 @@ Future<FakeController> pumpSession(
         title: '살인자의 기억법',
         author: '김영하',
         genre: genre,
+        addedAt: DateTime(2026),
       ),
       track: track,
       ambientTitle: '빗소리',
