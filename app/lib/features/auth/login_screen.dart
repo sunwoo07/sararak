@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../main.dart';
 
-/// OAuth·이메일 인증 후 앱으로 돌아오는 딥링크. 대시보드 Redirect URLs에도 등록해야 한다.
+/// OAuth와 이메일 인증 후 앱으로 돌아오는 딥링크. 대시보드 Redirect URLs에도 등록해야 한다.
 const _callback = 'app.sararak.sararak://login-callback';
 String? get _redirect => kIsWeb ? null : _callback;
 
