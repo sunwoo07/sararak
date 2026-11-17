@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -59,6 +59,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _select(int i) {
+    // shortcut: riverpod 3.5.0은 대체 API(provider.exist)를 아직 공개하지 않음, 공개되면 교체
+    // ignore: deprecated_member_use
     if (i != widget.shell.currentIndex && ref.exists(replayProvider)) {
       ref.read(replayProvider.notifier).stop();
     }
