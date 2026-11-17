@@ -85,11 +85,9 @@ void main() {
     expect(find.text('빗소리'), findsOneWidget);
   });
 
-  testWidgets('뒤로 가기로 세션을 벗어나지 않는다', (tester) async {
+  testWidgets('홈으로 내리기 버튼이 있다', (tester) async {
     await pumpSession(tester);
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(find.byTooltip('홈으로'), findsOneWidget);
   });
 
   testWidgets('곡이 없으면 LP와 재생 카드가 없다', (tester) async {

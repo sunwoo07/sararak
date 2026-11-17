@@ -8,6 +8,7 @@ import '../../main.dart';
 import '../library/book_repository.dart';
 import '../session/session_repository.dart';
 import '../sound/sound_types.dart';
+import '../session/now_playing_bar.dart';
 import 'home_data.dart';
 import 'sararak_logo.dart';
 
@@ -63,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final now = _now();
     final text = Theme.of(context).textTheme;
     return Scaffold(
+      bottomNavigationBar: const NowPlayingBar(),
       body: SafeArea(
         child: Column(
           children: [
