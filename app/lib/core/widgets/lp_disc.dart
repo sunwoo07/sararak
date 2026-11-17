@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 가운데 라벨이 앨범 커버(없으면 무드 색)인 LP. spinning이 false면 그 각도에서 멈춘다.
 class LpDisc extends StatefulWidget {

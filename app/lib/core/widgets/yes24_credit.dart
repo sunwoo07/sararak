@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// YES24 Open API 이용 조건: 출처 표기
 class Yes24Credit extends StatelessWidget {

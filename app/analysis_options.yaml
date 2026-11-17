@@ -1,9 +1,7 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
-  errors:
     # Flutter 3.50에서 material.dart 자체가 deprecated. 대체 패키지(material_ui)는 새 의존성이라 미룬다.
-    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 2:3 표지. url이 없거나 로드에 실패하면 책 아이콘이 든 단색 칸.
 class BookCover extends StatelessWidget {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 키 문자열은 DB, sound_rules.json, Edge Function과 같다.
 enum Genre {
