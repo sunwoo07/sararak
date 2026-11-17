@@ -1,7 +1,8 @@
-// POST {q} → YES24 검색 결과, POST {isbn} → books에 upsert한 행
+// POST {q} → YES24 검색 결과, POST {isbn} → books에 upsert한 행, POST {manual} → 직접 입력한 책 행
 // YES24 Open API: https://developers.yes24.com/docs
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireUser } from "../_shared/auth.ts";
+import { parseManual } from "./manual.ts";
 import { parseDetail, parseSearch } from "./yes24.ts";
 
 const YES24 = "https://apis.yes24.com/v1";
@@ -42,12 +43,21 @@ async function lookup(isbn: string) {
   return json(row);
 }
 
+async function createManual(manual: unknown, ownerId: string) {
+  const parsed = parseManual(manual);
+  if (!parsed) return json({ error: "bad manual" }, 400);
+  const row = { isbn: "manual-" + crypto.randomUUID(), ...parsed, owner_id: ownerId };
+  const { error } = await admin.from("books").insert(row);
+  if (error) throw error;
+  return json(row);
+}
+
 Deno.serve(async (req) => {
-  if (!(await requireUser(req, (jwt) => admin.auth.getUser(jwt)))) {
-    return json({ error: "unauthorized" }, 401);
-  }
+  const userId = await requireUser(req, (jwt) => admin.auth.getUser(jwt));
+  if (!userId) return json({ error: "unauthorized" }, 401);
   try {
     const body = await req.json();
+    if (body.manual !== undefined) return await createManual(body.manual, userId);
     if (typeof body.q === "string" && body.q.trim()) return await search(body.q.trim());
     if (typeof body.isbn === "string") return await lookup(body.isbn);
     return json({ error: "q or isbn required" }, 400);
