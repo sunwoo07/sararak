@@ -35,6 +35,7 @@ flutter:
   assets:
     - assets/sound_rules.json
     - assets/sfx/
+    - assets/brand/
 
 # fvm dart run flutter_launcher_icons (원본: docs/design/app_icon.svg)
 flutter_launcher_icons:
