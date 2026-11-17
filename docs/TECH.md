@@ -86,6 +86,18 @@ lib/
 - 사용자가 등록한 책만 `books`에 저장한다(서비스 범위 캐싱은 허용, 전체 수집과 재배포는 금지).
 - 한도: 하루 20,000회, 초당 10회. 알라딘 OpenAPI는 2026-10-30 종료되어 쓰지 않는다.
 
+## 화면 확인
+
+앱을 바꾼 작업은 `fvm flutter analyze && fvm flutter test`에 더해 시뮬레이터에서 바뀐 화면을 직접 눌러 보고 끝낸다.
+
+- 실행: `xcrun simctl list devices booted`로 켜진 기기를 찾고, `cd app && fvm flutter run -d <udid> --dart-define-from-file=.env`를 백그라운드로 띄워 로그를 파일로 남긴다. 기기가 꺼져 있으면 `xcrun simctl boot <udid>`.
+- 조작: 시뮬레이터 화면은 Xcode의 Device Hub 앱(`com.apple.dt.Devices`) 창에 있다. `orca computer get-app-state --app com.apple.dt.Devices`로 앱 버튼이 접근성 트리에 보이고, `orca computer click --element-index`로 백그라운드에서 누른다(사용자 화면을 가져오지 않는다).
+- 캡처: `xcrun simctl io booted screenshot <파일>`. 다크 모드는 `xcrun simctl ui booted appearance dark|light`, 글자 크기는 Device Hub의 Text Size 슬라이더(`orca computer set-value`, 최대 11, 기본 3).
+- 코드 수정 반영: 실행 중인 `flutter run` 프로세스에 `kill -USR1`(핫 리로드) 또는 `kill -USR2`(핫 리스타트). 라우터처럼 앱 시작 때 만드는 값을 바꿨으면 리스타트.
+- 넘침과 예외는 실행 로그에서 `overflowed`, `EXCEPTION`을 찾는다.
+- 시뮬레이터는 실제 계정으로 로그인되어 있다. 세션 끝내기, 책 추가와 삭제처럼 기록을 바꾸는 동작은 사용자에게 묻고 한다. 끝나면 바꾼 표시 설정(다크 모드, 글자 크기)을 되돌린다.
+- 소리, 바코드 카메라, 백그라운드 재생은 시뮬레이터로 확인할 수 없으니 보고에 남긴다.
+
 ## 보안과 라이선스
 
 - API 키는 커밋하지 않는다. `.env.example`만 공개한다.
