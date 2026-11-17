@@ -6,11 +6,15 @@ import 'package:go_router/go_router.dart';
 
 import 'features/auth/login_screen.dart';
 import 'features/library/add_book_screen.dart';
-import 'features/library/temp_home_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/library/book_screen.dart';
+import 'features/library/library_screen.dart';
+import 'features/records/records_screen.dart';
 import 'features/session/end_input.dart';
 import 'features/session/end_screen.dart';
 import 'features/session/session_screen.dart';
 import 'main.dart';
+import 'shell.dart';
 
 final router = GoRouter(
   refreshListenable: _AuthRefresh(),
@@ -22,7 +26,24 @@ final router = GoRouter(
   },
   routes: [
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-    GoRoute(path: '/', builder: (_, _) => const TempHomeScreen()),
+    StatefulShellRoute.indexedStack(
+      builder: (_, _, shell) => AppShell(shell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/library', builder: (_, _) => const LibraryScreen()),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/records', builder: (_, _) => const RecordsScreen()),
+          ],
+        ),
+      ],
+    ),
     GoRoute(path: '/add', builder: (_, _) => const AddBookScreen()),
     // '/session/:isbn'보다 먼저 와야 'end'가 isbn으로 잡히지 않는다
     GoRoute(
@@ -33,10 +54,14 @@ final router = GoRouter(
       path: '/session/:isbn',
       builder: (_, state) => SessionScreen(isbn: state.pathParameters['isbn']!),
     ),
+    GoRoute(
+      path: '/book/:isbn',
+      builder: (_, state) => BookScreen(isbn: state.pathParameters['isbn']!),
+    ),
   ],
 );
 
-/// 로그인·로그아웃·OAuth 딥링크 복귀 시 redirect를 다시 평가한다.
+/// 로그인, 로그아웃, OAuth 딥링크 복귀 시 redirect를 다시 평가한다.
 class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh() {
     _sub = supabase.auth.onAuthStateChange.listen(
