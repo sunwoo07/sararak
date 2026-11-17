@@ -38,10 +38,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _books = widget.loadBooks();
   });
 
-  Future<void> _push(String path) async {
-    await context.push(path);
-    if (mounted) _reload();
+  GoRouter? _router;
+  bool _here = true;
+
+  // go()로 돌아오면 push의 future가 끝나지 않으므로 위치 변화로 다시 읽는다.
+  void _onRoute() {
+    final here = _router!.routeInformationProvider.value.uri.path == '/library';
+    if (here && !_here && mounted) _reload();
+    _here = here;
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = GoRouter.maybeOf(context);
+    if (r == _router) return;
+    _router?.routerDelegate.removeListener(_onRoute);
+    _router = r?..routerDelegate.addListener(_onRoute);
+    _here = true;
+  }
+
+  @override
+  void dispose() {
+    _router?.routerDelegate.removeListener(_onRoute);
+    super.dispose();
+  }
+
+  void _push(String path) => context.push(path);
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
