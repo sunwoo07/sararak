@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
+
 import '../../main.dart';
 import '../sound/sound_types.dart';
 
@@ -144,4 +146,42 @@ Future<MyBook?> myBook(String isbn) async {
       .eq('isbn', isbn)
       .maybeSingle();
   return row == null ? null : MyBook.fromRow(row);
+}
+
+/// YES24에 없는 책: book 함수가 books 행을 만들고, 그 isbn으로 서재에 넣는다.
+Future<String> addManualBook({
+  required String title,
+  String? author,
+  int? pages,
+  required Genre genre,
+}) async {
+  final res = await supabase.functions.invoke(
+    'book',
+    body: {
+      'manual': {'title': title, 'author': author, 'pages': pages},
+    },
+  );
+  final isbn = (res.data as Map)['isbn'] as String;
+  await supabase.from('user_books').upsert({
+    'isbn': isbn,
+    'genre': genre.key,
+  }, ignoreDuplicates: true);
+  return isbn;
+}
+
+/// ISBN으로 한 권 조회. 없으면 null (이 호출이 books 행을 만든다)
+Future<BookHit?> lookupIsbn(String isbn) async {
+  try {
+    final res = await supabase.functions.invoke('book', body: {'isbn': isbn});
+    final row = res.data as Map;
+    return BookHit(
+      isbn: row['isbn'] as String,
+      title: row['title'] as String,
+      author: row['author'] as String? ?? '',
+      coverUrl: row['cover_url'] as String? ?? '',
+    );
+  } on FunctionException catch (e) {
+    if (e.status == 404) return null;
+    rethrow;
+  }
 }
