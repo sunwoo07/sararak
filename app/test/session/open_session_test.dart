@@ -9,8 +9,8 @@ import 'package:sararak/features/session/session_controller.dart';
 import 'package:sararak/features/session/session_repository.dart';
 import 'package:sararak/features/sound/sound_types.dart';
 
-class _Fake extends SessionController {
-  _Fake(this.s);
+class FakeSession extends SessionController {
+  FakeSession(this.s);
   final SessionState? s;
   var stopped = false;
   @override
@@ -37,11 +37,11 @@ SessionState open(String isbn, String title) => SessionState(
   book: MyBook(isbn: isbn, title: title, addedAt: DateTime(2026)),
 );
 
-late _Fake fake;
+late FakeSession fake;
 EndArgs? endExtra;
 
 Future<void> pump(WidgetTester t, SessionState? s) async {
-  fake = _Fake(s);
+  fake = FakeSession(s);
   endExtra = null;
   final router = GoRouter(
     routes: [

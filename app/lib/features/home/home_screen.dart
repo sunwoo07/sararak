@@ -59,10 +59,20 @@ class _HomeScreenState extends State<HomeScreen> {
     _reload();
   }
 
+  // 앱으로 돌아오면 다시 읽는다(자정을 넘겼으면 날짜와 잔디도 바뀐다)
+  late final _life = AppLifecycleListener(onResume: _reload);
+
   @override
   void initState() {
     super.initState();
     _data = _load()..ignore();
+    _life;
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
   }
 
   @override

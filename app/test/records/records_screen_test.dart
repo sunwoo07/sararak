@@ -36,9 +36,11 @@ class NoSession extends SessionController {
 
 void main() {
   DateTime? lastFrom, lastTo;
+  var clock = today;
 
   Future<void> pump(WidgetTester t, List<PastSession> all) async {
     lastFrom = lastTo = null;
+    clock = today;
     await t.pumpWidget(
       ProviderScope(
         overrides: [
@@ -50,7 +52,7 @@ void main() {
         ],
         child: MaterialApp(
           home: RecordsScreen(
-            now: () => today,
+            now: () => clock,
             loadBooks: () async => [
               MyBook(isbn: 'A', title: '나의 책', addedAt: DateTime(2026)),
             ],
@@ -196,5 +198,24 @@ void main() {
     await t.pump();
     expect(bookCalls, 2);
     expect(find.text('새 책'), findsOneWidget);
+  });
+
+  testWidgets('앱으로 돌아왔을 때 날짜가 바뀌었으면 새 달 오늘로 옮긴다', (t) async {
+    await pump(t, const []);
+    clock = DateTime(2026, 12, 1, 9);
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await t.pump();
+    await t.pump();
+    expect(lastFrom, DateTime(2026, 12, 1));
+    expect(find.text('2026년 12월'), findsOneWidget);
   });
 }

@@ -30,10 +30,31 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
 
   DateTime _clock() => (widget.now ?? DateTime.now)();
 
+  // 앱으로 돌아올 때 날짜가 바뀌었으면 오늘로 옮기고, 아니면 기록만 새로 읽는다
+  late final _life = AppLifecycleListener(onResume: _onResume);
+
   @override
   void initState() {
     super.initState();
     _selected = DateTime(_today.year, _today.month, _today.day);
+    _life;
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  void _onResume() {
+    final now = _clock();
+    if (DateUtils.isSameDay(now, _today)) return _reload();
+    setState(() {
+      _today = now;
+      _month = DateTime(now.year, now.month);
+      _selected = DateTime(now.year, now.month, now.day);
+      _data = _load();
+    });
   }
 
   Future<({List<PastSession> sessions, Map<String, MyBook> books})>
