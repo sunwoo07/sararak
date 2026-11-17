@@ -35,10 +35,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (row == null) return;
       final book = await myBook(row.isbn);
       if (book == null || !mounted) return;
-      final stale = DateTime.now().difference(row.startedAt) > staleAfter;
+      final now = DateTime.now();
+      final stale = now.difference(row.startedAt) > staleAfter;
       final action = decideResume(
         row: row,
-        now: DateTime.now(),
+        now: now,
         lastPlayedAt: stale ? await repo.lastPlayedAt(row.id) : null,
       );
       if (!mounted) return;
