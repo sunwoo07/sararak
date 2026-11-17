@@ -10,6 +10,9 @@ Future<List<({int? endPage, bool? liked})>> pumpEnd(
   WidgetTester tester, {
   required int minutes,
   required int prefill,
+  bool finished = false,
+  List<({int? rating, String? review})>? reviews,
+  List<int>? done,
 }) async {
   final calls = <({int? endPage, bool? liked})>[];
   final now = DateTime.now();
@@ -39,7 +42,12 @@ Future<List<({int? endPage, bool? liked})>> pumpEnd(
         onSave: ({endPage, liked}) async {
           calls.add((endPage: endPage, liked: liked));
           await Future<void>.delayed(const Duration(milliseconds: 50));
+          return finished;
         },
+        onReview: ({rating, review}) async {
+          reviews?.add((rating: rating, review: review));
+        },
+        onDone: () => done?.add(1),
       ),
     ),
   );
@@ -87,5 +95,48 @@ void main() {
     await tester.tap(find.text('저장'));
     await tester.pumpAndSettle();
     expect(calls.length, 1);
+  });
+
+  testWidgets('완독이면 다 읽었어요 단계로 바뀐다', (tester) async {
+    final done = <int>[];
+    await pumpEnd(
+      tester,
+      minutes: 42,
+      prefill: 280,
+      finished: true,
+      done: done,
+    );
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('다 읽었어요'), findsOneWidget);
+    expect(done, isEmpty);
+  });
+
+  testWidgets('완독 단계 건너뛰기는 리뷰 없이 끝낸다', (tester) async {
+    final done = <int>[];
+    final reviews = <({int? rating, String? review})>[];
+    await pumpEnd(
+      tester,
+      minutes: 42,
+      prefill: 280,
+      finished: true,
+      done: done,
+      reviews: reviews,
+    );
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    expect(reviews, isEmpty);
+    expect(done.length, 1);
+  });
+
+  testWidgets('완독이 아니면 바로 끝낸다', (tester) async {
+    final done = <int>[];
+    await pumpEnd(tester, minutes: 42, prefill: 120, done: done);
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('다 읽었어요'), findsNothing);
+    expect(done.length, 1);
   });
 }
