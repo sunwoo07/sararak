@@ -135,7 +135,7 @@ class _AddBookScreenState extends State<AddBookScreen> {
         ],
       ),
     );
-    if (manual == true) _manual(null);
+    if (manual == true && mounted) _manual(null);
   }
 
   @override
