@@ -44,8 +44,12 @@ SessionRow rowStartedAt(DateTime t, {int pausedMs = 0}) => SessionRow(
   ambientKey: 'rain',
 );
 
-MyBook book({int? pages}) =>
-    MyBook(isbn: '9788954651135', title: 'T', pages: pages);
+MyBook book({int? pages}) => MyBook(
+  isbn: '9788954651135',
+  title: 'T',
+  pages: pages,
+  addedAt: DateTime(2026),
+);
 
 void main() {
   test('parseEndPage', () {

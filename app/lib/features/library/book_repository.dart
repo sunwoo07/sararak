@@ -16,12 +16,14 @@ class MyBook {
   const MyBook({
     required this.isbn,
     required this.title,
+    required this.addedAt,
     this.author,
     this.coverUrl,
     this.pages,
     this.genre,
     this.currentPage = 0,
     this.finishedAt,
+    this.lastReadAt,
   });
 
   final String isbn, title;
@@ -30,6 +32,23 @@ class MyBook {
   final Genre? genre;
   final int currentPage;
   final DateTime? finishedAt;
+  final DateTime addedAt;
+
+  /// 끝난 세션 중 가장 늦은 ended_at
+  final DateTime? lastReadAt;
+
+  MyBook withLastReadAt(DateTime? t) => MyBook(
+    isbn: isbn,
+    title: title,
+    addedAt: addedAt,
+    author: author,
+    coverUrl: coverUrl,
+    pages: pages,
+    genre: genre,
+    currentPage: currentPage,
+    finishedAt: finishedAt,
+    lastReadAt: t,
+  );
 
   /// user_books 행 + books(...) 조인
   factory MyBook.fromRow(Map<String, dynamic> r) {
@@ -38,6 +57,7 @@ class MyBook {
     return MyBook(
       isbn: r['isbn'] as String,
       title: b['title'] as String,
+      addedAt: DateTime.parse(r['created_at'] as String),
       author: b['author'] as String?,
       coverUrl: b['cover_url'] as String?,
       pages: b['pages'] as int?,
@@ -49,7 +69,7 @@ class MyBook {
 }
 
 const myBookColumns =
-    'isbn, genre, current_page, finished_at, books(title, author, cover_url, pages, genre)';
+    'isbn, genre, current_page, finished_at, created_at, books(title, author, cover_url, pages, genre)';
 
 Future<List<BookHit>> searchBooks(String q) async {
   final res = await supabase.functions.invoke('book', body: {'q': q});
@@ -81,6 +101,47 @@ Future<List<MyBook>> myReadingBooks() async {
       .isFilter('finished_at', null)
       .order('created_at', ascending: false);
   return rows.map(MyBook.fromRow).toList();
+}
+
+/// 읽는 중과 완독 전부. 정렬은 화면이 한다.
+Future<List<MyBook>> myBooks() async {
+  final rows = await supabase.from('user_books').select(myBookColumns);
+  final sessions = await supabase
+      .from('reading_sessions')
+      .select('isbn, ended_at')
+      .not('ended_at', 'is', null);
+  return withLastRead(rows.map(MyBook.fromRow).toList(), [
+    for (final s in sessions)
+      (
+        isbn: s['isbn'] as String,
+        endedAt: DateTime.parse(s['ended_at'] as String).toLocal(),
+      ),
+  ]);
+}
+
+List<MyBook> withLastRead(
+  List<MyBook> books,
+  List<({String isbn, DateTime endedAt})> ended,
+) {
+  final last = <String, DateTime>{};
+  for (final e in ended) {
+    final cur = last[e.isbn];
+    if (cur == null || e.endedAt.isAfter(cur)) last[e.isbn] = e.endedAt;
+  }
+  return [for (final b in books) b.withLastReadAt(last[b.isbn])];
+}
+
+/// 읽는 중인 책: 최근 읽은 순, 안 읽은 책은 그 뒤에 최근 추가 순
+List<MyBook> sortReading(Iterable<MyBook> books) {
+  final r = books.where((b) => b.finishedAt == null).toList();
+  r.sort((a, b) {
+    final x = a.lastReadAt, y = b.lastReadAt;
+    if (x != null && y != null) return y.compareTo(x);
+    if (x != null) return -1;
+    if (y != null) return 1;
+    return b.addedAt.compareTo(a.addedAt);
+  });
+  return r;
 }
 
 Future<MyBook?> myBook(String isbn) async {

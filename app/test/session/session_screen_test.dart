@@ -53,6 +53,7 @@ Future<FakeController> pumpSession(
         title: '살인자의 기억법',
         author: '김영하',
         genre: genre,
+        addedAt: DateTime(2026),
       ),
       track: track,
       ambientTitle: '빗소리',

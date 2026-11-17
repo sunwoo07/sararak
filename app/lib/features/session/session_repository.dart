@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import '../../main.dart';
 import '../library/book_repository.dart' as books;
+import '../sound/matching.dart';
 import '../sound/sound_types.dart';
 
 class SessionRow {
@@ -56,6 +59,63 @@ class SessionRow {
       dayPart: DayPart.fromKey(r['time_of_day']) ?? DayPart.day,
       ambientKey: r['ambient_key'] ?? '',
       ambientId: r['ambient_id'],
+    );
+  }
+}
+
+/// 끝난 세션 한 건 (시각은 기기 현지 시간)
+class PastSession {
+  const PastSession({
+    required this.id,
+    required this.isbn,
+    required this.startedAt,
+    required this.endedAt,
+    required this.pausedMs,
+    required this.mood,
+    required this.dayPart,
+    required this.ambientKey,
+    required this.trackCount,
+    this.startPage,
+    this.endPage,
+    this.weather,
+    this.liked,
+    this.ambientId,
+  });
+
+  final String id, isbn, ambientKey;
+  final String? ambientId;
+  final DateTime startedAt, endedAt;
+  final int pausedMs, trackCount;
+  final int? startPage, endPage;
+  final Mood mood;
+  final Weather? weather;
+  final DayPart dayPart;
+  final bool? liked;
+
+  Duration get readTime =>
+      endedAt.difference(startedAt) - Duration(milliseconds: pausedMs);
+
+  factory PastSession.fromRow(Map<String, dynamic> r) {
+    final counts = r['session_tracks'] as List?;
+    return PastSession(
+      id: r['id'],
+      isbn: r['isbn'],
+      startedAt: DateTime.parse(r['started_at']).toLocal(),
+      endedAt: DateTime.parse(r['ended_at']).toLocal(),
+      pausedMs: (r['paused_ms'] as num).toInt(),
+      startPage: r['start_page'],
+      endPage: r['end_page'],
+      mood:
+          Mood.fromKey((r['moods'] as List).firstOrNull as String?) ??
+          Mood.calm,
+      weather: Weather.fromKey(r['weather']),
+      dayPart: DayPart.fromKey(r['time_of_day']) ?? DayPart.day,
+      liked: r['liked'],
+      ambientKey: r['ambient_key'] ?? '',
+      ambientId: r['ambient_id'],
+      trackCount: counts == null || counts.isEmpty
+          ? 0
+          : (counts.first['count'] as num).toInt(),
     );
   }
 }
@@ -190,6 +250,50 @@ class SessionRepository {
             case final m?)
           (mood: m, liked: r['liked'] as bool),
     ];
+  }
+
+  /// 끝난 세션, 시작 시각 오름차순
+  Future<List<PastSession>> endedSessions({
+    DateTime? from,
+    DateTime? to,
+    String? isbn,
+  }) async {
+    var q = supabase
+        .from('reading_sessions')
+        .select('$_cols, ended_at, end_page, liked, session_tracks(count)')
+        .not('ended_at', 'is', null);
+    if (from != null) q = q.gte('started_at', from.toUtc().toIso8601String());
+    if (to != null) q = q.lt('started_at', to.toUtc().toIso8601String());
+    if (isbn != null) q = q.eq('isbn', isbn);
+    final rows = await q.order('started_at', ascending: true);
+    return rows.map(PastSession.fromRow).toList();
+  }
+
+  /// 그 세션에서 튼 곡(순서대로)과 환경음. 지워진 곡은 뺀다.
+  Future<({List<Track> music, Track? ambient})> replayOf(PastSession s) async {
+    final rows = await supabase
+        .from('session_tracks')
+        .select(
+          'track_id, tracks(id, kind, title, artist, storage_path, cover_url, moods)',
+        )
+        .eq('session_id', s.id)
+        .order('position', ascending: true);
+    final bucket = supabase.storage.from('tracks');
+    final music = [
+      for (final r in rows)
+        if (r['track_id'] != null && r['tracks'] != null)
+          Track.fromRow(
+            r['tracks'] as Map<String, dynamic>,
+            bucket.getPublicUrl,
+          ),
+    ];
+    final ambient = pickAmbientTrack(
+      await catalog(),
+      key: s.ambientKey,
+      id: s.ambientId,
+      rng: Random(),
+    );
+    return (music: music, ambient: ambient);
   }
 
   Future<List<Track>> catalog() async {
