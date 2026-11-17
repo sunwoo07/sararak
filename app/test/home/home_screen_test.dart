@@ -73,7 +73,7 @@ void main() {
       },
     );
     expect(calls, 1);
-    expect(find.text('사라락'), findsOneWidget);
+    expect(find.bySemanticsLabel('사라락'), findsOneWidget);
     expect(find.byIcon(Icons.logout), findsOneWidget);
     await t.tap(find.text('다시 불러오기'));
     await t.pump();

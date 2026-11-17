@@ -1,19 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 앱 글자 로고. 브랜드 로고 파일이 생기면 이 위젯 안만 바꾼다.
+/// 홈 머리줄 로고(상징과 글자). 색은 PNG에 들어 있어 밝기에 따라 파일만 고른다.
 class SararakLogo extends StatelessWidget {
   const SararakLogo({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Text(
-      '사라락',
-      style: theme.textTheme.titleLarge?.copyWith(
-        color: theme.colorScheme.primary,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
-      ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Image.asset(
+      dark ? 'assets/brand/logo_dark.png' : 'assets/brand/logo.png',
+      height: 28,
+      semanticLabel: '사라락',
     );
   }
 }
