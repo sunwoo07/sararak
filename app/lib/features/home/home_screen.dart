@@ -9,6 +9,7 @@ import '../library/book_repository.dart';
 import '../session/session_repository.dart';
 import '../sound/sound_types.dart';
 import '../session/now_playing_bar.dart';
+import '../session/open_session.dart';
 import 'home_data.dart';
 import 'sararak_logo.dart';
 
@@ -50,6 +51,11 @@ class _HomeScreenState extends State<HomeScreen> {
   // 세션은 go('/session/end')로 떠나 push가 끝나지 않는다. 홈이 다시 만들어지며 initState가 읽는다.
   Future<void> _push(String path) async {
     await context.push(path);
+    _reload();
+  }
+
+  Future<void> _openSession(String isbn) async {
+    await openSession(context, isbn);
     _reload();
   }
 
@@ -122,8 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? _AddCard(onTap: () => _push('/add'))
                           : _ContinueCard(
                               book: d.books.first,
-                              onStart: () =>
-                                  _push('/session/${d.books.first.isbn}'),
+                              onStart: () => _openSession(d.books.first.isbn),
                             ),
                       if (others.isNotEmpty) ...[
                         const SizedBox(height: 24),
@@ -140,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: Tooltip(
                                     message: b.title,
                                     child: InkWell(
-                                      onTap: () => _push('/session/${b.isbn}'),
+                                      onTap: () => _openSession(b.isbn),
                                       child: BookCover(
                                         url: b.coverUrl,
                                         width: 64,
