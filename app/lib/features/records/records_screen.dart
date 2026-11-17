@@ -1,9 +1,232 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class RecordsScreen extends StatelessWidget {
-  const RecordsScreen({super.key});
+import '../../core/widgets/yes24_credit.dart';
+import '../library/book_repository.dart';
+import '../session/session_controller.dart';
+import '../session/session_repository.dart';
+import 'records_data.dart';
+import 'session_card.dart';
+
+class RecordsScreen extends ConsumerStatefulWidget {
+  const RecordsScreen({super.key, this.loadSessions, this.loadBooks, this.now});
+
+  final Future<List<PastSession>> Function(DateTime from, DateTime to)?
+  loadSessions;
+  final Future<List<MyBook>> Function()? loadBooks;
+  final DateTime Function()? now;
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: Text('기록')));
+  ConsumerState<RecordsScreen> createState() => _RecordsScreenState();
+}
+
+class _RecordsScreenState extends ConsumerState<RecordsScreen> {
+  late DateTime _today = _clock();
+  late DateTime _month = DateTime(_today.year, _today.month);
+  DateTime? _selected;
+  late Future<({List<PastSession> sessions, Map<String, MyBook> books})> _data =
+      _load();
+  Map<String, MyBook>? _books;
+
+  DateTime _clock() => (widget.now ?? DateTime.now)();
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = DateTime(_today.year, _today.month, _today.day);
+  }
+
+  Future<({List<PastSession> sessions, Map<String, MyBook> books})>
+  _load() async {
+    final from = _month;
+    final to = DateTime(from.year, from.month + 1);
+    final sessions =
+        await (widget.loadSessions ??
+            (f, t) => ref
+                .read(sessionRepositoryProvider)
+                .endedSessions(from: f, to: t))(from, to);
+    // 책은 한 번만 읽는다. 실패하면 다음 로드에서 다시 시도한다.
+    _books ??= {
+      for (final b in await (widget.loadBooks ?? myBooks)()) b.isbn: b,
+    };
+    return (sessions: sessions, books: _books!);
+  }
+
+  void _go(int delta) {
+    _today = _clock();
+    final next = DateTime(_month.year, _month.month + delta);
+    if (delta > 0 && !canGoNext(_month, _today)) return;
+    setState(() {
+      _month = next;
+      _selected = null;
+      _data = _load();
+    });
+  }
+
+  void _reload() => setState(() => _data = _load());
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v != 0) _go(v < 0 ? 1 : -1);
+          },
+          child: FutureBuilder(
+            future: _data,
+            builder: (context, snap) {
+              final data = snap.data;
+              final Widget body;
+              if (snap.hasError) {
+                body = Center(
+                  child: TextButton(
+                    onPressed: _reload,
+                    child: const Text('다시 불러오기'),
+                  ),
+                );
+              } else if (data == null) {
+                body = const Center(child: CircularProgressIndicator());
+              } else {
+                body = _content(data.sessions, data.books, scheme);
+              }
+              return Column(
+                children: [
+                  _header(),
+                  Expanded(child: body),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Yes24Credit(),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      IconButton(
+        tooltip: '이전 달',
+        icon: const Icon(Icons.chevron_left),
+        onPressed: () => _go(-1),
+      ),
+      Text(
+        '${_month.year}년 ${_month.month}월',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      IconButton(
+        tooltip: '다음 달',
+        icon: const Icon(Icons.chevron_right),
+        onPressed: canGoNext(_month, _today) ? () => _go(1) : null,
+      ),
+    ],
+  );
+
+  Widget _content(
+    List<PastSession> sessions,
+    Map<String, MyBook> books,
+    ColorScheme scheme,
+  ) {
+    final marks = dayMarks(sessions);
+    final cells = monthCells(_month);
+    final sel = _selected;
+    final list = sel == null
+        ? const <PastSession>[]
+        : sessionsOn(sessions, sel);
+    final todayKey = DateTime(_today.year, _today.month, _today.day);
+    return ListView(
+      children: [
+        Row(
+          children: [
+            for (final w in const ['일', '월', '화', '수', '목', '금', '토'])
+              Expanded(child: Center(child: Text(w))),
+          ],
+        ),
+        for (var r = 0; r < cells.length; r += 7)
+          Row(
+            children: [
+              for (final day in cells.sublist(r, r + 7))
+                Expanded(
+                  child: day == null
+                      ? const SizedBox(height: 52)
+                      : _cell(
+                          day,
+                          marks[day],
+                          day == sel,
+                          day == todayKey,
+                          scheme,
+                        ),
+                ),
+            ],
+          ),
+        const Divider(),
+        if (sel != null && list.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text('이날은 읽은 기록이 없어요')),
+          ),
+        for (final s in list) SessionCard(session: s, book: books[s.isbn]),
+      ],
+    );
+  }
+
+  Widget _cell(
+    DateTime day,
+    ReadDay? mark,
+    bool selected,
+    bool isToday,
+    ColorScheme scheme,
+  ) {
+    return InkWell(
+      onTap: () => setState(() => _selected = day),
+      child: SizedBox(
+        height: 52,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? scheme.primaryContainer : null,
+              ),
+              child: Text(
+                '${day.day}',
+                style: TextStyle(
+                  fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 16,
+              child: mark == null
+                  ? null
+                  : mark.weather == null
+                  ? Center(
+                      child: Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : Icon(mark.weather!.icon, size: 16),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
