@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:sararak/core/widgets/lp_disc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sararak/core/widgets/lp_disc.dart';
+import 'package:sararak/features/library/soundtrack_strip.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/library/book_screen.dart';
 import 'package:sararak/features/session/session_controller.dart';
 import 'package:sararak/features/session/session_repository.dart';
 import 'package:sararak/features/sound/sound_types.dart';
 
-MyBook book({DateTime? finished}) => MyBook(
+MyBook book({DateTime? finished, int? rating, String? review}) => MyBook(
+  rating: rating,
+  review: review,
   isbn: 'A',
   title: '제목',
   author: '저자',
@@ -49,6 +52,7 @@ Future<void> pump(
   MyBook? b,
   List<PastSession> sessions = const [],
   bool open = false,
+  Future<BookReplay> Function(PastSession)? loadReplay,
 }) async {
   await t.pumpWidget(
     ProviderScope(
@@ -58,6 +62,7 @@ Future<void> pump(
           isbn: 'A',
           loadBook: () async => b ?? book(),
           loadSessions: () async => sessions,
+          loadReplay: loadReplay,
         ),
       ),
     ),
@@ -69,7 +74,56 @@ void main() {
   testWidgets('책 상세: 세션이 없으면 사운드트랙 제목이 없다', (t) async {
     await pump(t);
     expect(find.text('이 책의 사운드트랙'), findsNothing);
-    expect(find.text('읽는 중'), findsOneWidget);
+    expect(find.byType(SoundtrackStrip), findsNothing);
+  });
+
+  testWidgets('책 상세: 좋아요 세션이 있으면 대표 소리를 보여준다', (t) async {
+    await pump(
+      t,
+      sessions: [past(liked: true)],
+      loadReplay: (_) async => (
+        music: [
+          const Track(
+            id: 't',
+            kind: 'music',
+            title: '곡 이름',
+            url: 'u',
+            moods: [],
+          ),
+        ],
+        ambient: const Track(
+          id: 'a',
+          kind: 'ambient',
+          title: '빗소리',
+          url: 'u',
+          moods: [],
+        ),
+      ),
+    );
+    expect(find.byType(LpDisc), findsOneWidget);
+    expect(find.text('곡 이름'), findsOneWidget);
+    expect(find.text('빗소리'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 대표 소리를 못 불러와도 페이지는 열린다', (t) async {
+    await pump(
+      t,
+      sessions: [past(liked: true)],
+      loadReplay: (_) async => throw Exception('x'),
+    );
+    expect(find.text('제목'), findsOneWidget);
+    expect(find.byType(LpDisc), findsNothing);
+  });
+
+  testWidgets('책 상세: 완독 책은 별과 감상을 보여준다', (t) async {
+    await pump(
+      t,
+      b: book(finished: DateTime(2026, 2), rating: 4, review: '좋았다'),
+    );
+    expect(find.byIcon(Icons.star), findsNWidgets(4));
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    expect(find.text('좋았다'), findsOneWidget);
+    expect(find.text('별점 남기기'), findsNothing);
   });
 
   testWidgets('책 상세: 세션이 있으면 상태 줄과 사운드트랙', (t) async {

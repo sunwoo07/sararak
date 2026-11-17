@@ -56,9 +56,10 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     ).wait;
     if (book == null) throw StateError('no book');
     final rep = representative(sessions);
-    final replay = rep == null
-        ? null
-        : await (widget.loadReplay ?? repo.replayOf)(rep);
+    BookReplay? replay;
+    try {
+      if (rep != null) replay = await (widget.loadReplay ?? repo.replayOf)(rep);
+    } catch (_) {} // 대표 소리만 숨기고 페이지는 연다
     return (book: book, sessions: sessions, replay: replay);
   }
 
@@ -200,8 +201,16 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     if (!await _run(() => ref.read(bookActionsProvider).finish(b))) return;
     if (!mounted) return;
     // finish로 바뀐 책을 다시 읽은 뒤 시트에 넘긴다
-    final fresh = await (widget.loadBook ?? () => myBook(widget.isbn))();
-    if (mounted) await _finishSheet(fresh ?? b);
+    try {
+      final fresh = await (widget.loadBook ?? () => myBook(widget.isbn))();
+      if (mounted) await _finishSheet(fresh ?? b);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('불러오지 못했습니다. 다시 시도해 주세요.')),
+        );
+      }
+    }
   }
 
   Future<void> _openLink(String url) async {

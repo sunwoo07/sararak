@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/library/library_screen.dart';
 
-MyBook b(String isbn, {DateTime? finished}) => MyBook(
+MyBook b(String isbn, {DateTime? finished, int? pages}) => MyBook(
+  pages: pages,
+  currentPage: 50,
   isbn: isbn,
   title: '책$isbn',
   addedAt: DateTime(2026),
@@ -30,6 +32,21 @@ void main() {
     expect(find.text('책2'), findsOneWidget);
     expect(find.text('책1'), findsNothing);
     expect(find.text('도서 정보 제공: 예스24'), findsOneWidget);
+  });
+
+  testWidgets('서재: 읽는 중 탭은 전체 페이지를 알 때만 진행 바', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(
+          loadBooks: () async => [b('1', pages: 100), b('2')],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
   testWidgets('서재: 빈 상태 문구', (t) async {
