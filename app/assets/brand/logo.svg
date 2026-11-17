@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 120" width="344" height="120">
+  <!-- 사라락 로고: 상징 + 글자. 글자는 글꼴 없이 선으로 그린 path(라이선스 걱정 없음) -->
+  <g id="mark" transform="scale(0.2034) translate(-212 -217)">
+    <circle id="disc" cx="562" cy="557" r="250" fill="#1A1714"/>
+    <circle cx="562" cy="557" r="84" fill="#D9A441"/>
+    <circle cx="562" cy="557" r="18" fill="#F6F2EA"/>
+    <rect x="212" y="217" width="300" height="450" rx="22" fill="#A84E36"/>
+    <rect x="292" y="312" width="160" height="22" rx="11" fill="#F6F2EA" opacity="0.85"/>
+  </g>
+  <g id="word" transform="translate(146 26) scale(0.58)" fill="none" stroke="#26221C" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 22 L10 102 M31 55 L62 102 M84 14 V108 M84 60 H104"/>
+    <path transform="translate(118 0)" d="M8 22 H58 V60 H8 V100 H62 M84 14 V108 M84 60 H104"/>
+    <path transform="translate(236 0)" d="M8 14 H58 V38 H8 V62 H62 M84 8 V68 M84 38 H104 M10 84 H80 V112"/>
+  </g>
+</svg>

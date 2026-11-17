@@ -100,6 +100,7 @@ const type = [['displayMedium 48','01:24:09','font-size:48px;font-weight:300;fon
 let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
 const grass = Array.from({length: 84}, () => { const r = rnd(); return r < .45 ? '' : r < .7 ? 'l1' : r < .88 ? 'l2' : 'l3'; });
 
+const logo = (dk, h, withWord) => `<svg height="${h}" viewBox="0 0 ${withWord?344:122} 120"><g transform="scale(0.2034) translate(-212 -217)"><circle cx="562" cy="557" r="${dk?246:250}" fill="#1A1714" ${dk?'stroke="#5A5246" stroke-width="10"':''}/><circle cx="562" cy="557" r="84" fill="#D9A441"/><circle cx="562" cy="557" r="18" fill="#F6F2EA"/><rect x="212" y="217" width="300" height="450" rx="22" fill="#A84E36"/><rect x="292" y="312" width="160" height="22" rx="11" fill="#F6F2EA" opacity=".85"/></g>${withWord?`<g transform="translate(146 26) scale(0.58)" fill="none" stroke="${dk?'#ECE5D8':'#26221C'}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M38 22 L10 102 M31 55 L62 102 M84 14 V108 M84 60 H104"/><path transform="translate(118 0)" d="M8 22 H58 V60 H8 V100 H62 M84 14 V108 M84 60 H104"/><path transform="translate(236 0)" d="M8 14 H58 V38 H8 V62 H62 M84 8 V68 M84 38 H104 M10 84 H80 V112"/></g>`:''}</svg>`;
 const panel = mode => `<section class="panel ${mode}">
   <h2>색 토큰 (${mode === 'light' ? '라이트' : '다크'})</h2>
   <div class="swatches">${tokens[mode].map(t => c(...t)).join('')}</div>
@@ -122,6 +123,8 @@ const panel = mode => `<section class="panel ${mode}">
   <div class="row t-small" style="margin-top:8px;gap:12px"><span>맑음 #F2C14E</span><span>흐림 #9AA5B1</span><span>비 #5B7DB1</span><span>눈 #DCE6F0</span><span>모름 #BDBDBD</span></div>
   <h2>하단 탭</h2>
   <nav class="nav"><div class="on"><span>${I.home}</span>홈</div><div><span>${I.book}</span>서재</div><div><span>${I.cal}</span>기록</div></nav>
+  <h2>로고 (홈 머리줄 높이 28)</h2>
+  <div class="row">${logo(mode === 'dark', 28, true)}${logo(mode === 'dark', 28, false)}${logo(mode === 'dark', 56, true)}</div>
   <h2>앱 아이콘</h2>
   <div class="icon">${[96, 48, 24].map(w => document.getElementById('appicon').innerHTML.replace('<svg', `<svg width="${w}" height="${w}"`)).join('')}</div>
 </section>`;

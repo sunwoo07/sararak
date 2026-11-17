@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122 120" width="122" height="120">
+  <!-- 사라락 상징: 앱 아이콘과 같은 구도(표지 뒤로 나온 LP), 작은 크기용으로 홈 결과 책등을 뺐다 -->
+  <g id="mark" transform="scale(0.2034) translate(-212 -217)">
+    <circle id="disc" cx="562" cy="557" r="250" fill="#1A1714"/>
+    <circle cx="562" cy="557" r="84" fill="#D9A441"/>
+    <circle cx="562" cy="557" r="18" fill="#F6F2EA"/>
+    <rect x="212" y="217" width="300" height="450" rx="22" fill="#A84E36"/>
+    <rect x="292" y="312" width="160" height="22" rx="11" fill="#F6F2EA" opacity="0.85"/>
+  </g>
+</svg>

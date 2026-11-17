@@ -81,6 +81,16 @@
 
 책 표지(ribbon) 뒤로 LP가 반쯤 나온 모습. 세션 화면의 구도와 같다. 바탕 paper, 라벨은 따스함 무드 색. 원본 `docs/design/app_icon.svg`, 1024 PNG `app/assets/icon/app_icon.png`, 적응형 전경 `app/assets/icon/app_icon_foreground.png`(배경만 뺀 것). 다시 만들 때는 SVG를 PNG로 바꾼 뒤 `cd app && fvm dart run flutter_launcher_icons`. 이 패키지가 `ios/Runner.xcodeproj/project.pbxproj`의 `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS`를 `AppIcon`으로 바꾸므로 그 변경은 되돌린다.
 
+## 로고
+
+앱 아이콘과 같은 상징(표지 뒤로 나온 LP)에 선으로 그린 '사라락' 글자. 글자는 글꼴이 아니라 path라서 라이선스와 기기 글꼴에 영향받지 않는다.
+
+- 원본 `app/assets/brand/logo.svg`(상징 + 글자), `app/assets/brand/mark.svg`(상징만). 작은 크기용으로 아이콘의 홈 결과 책등은 뺐다.
+- 앱에서는 PNG를 쓴다(1x, 2.0x, 3.0x, 높이 28dp 기준). 라이트 `logo.png`, `mark.png`, 다크 `logo_dark.png`, `mark_dark.png`. 다크는 글자가 moon, 판에 테두리가 있다.
+- 홈 머리줄: 높이 28, 너비는 비율대로(로고 약 80, 상징 약 28). `Image.asset(dark ? 'assets/brand/logo_dark.png' : 'assets/brand/logo.png', height: 28, semanticLabel: '사라락')`. 밝기는 `Theme.of(context).brightness`.
+- 둘레 여백은 상징 높이의 1/4 이상. 색을 바꾸거나 늘이거나 그림자를 넣지 않는다. 글자만 따로 쓰지 않는다.
+- PNG 다시 만들기: SVG를 sharp로 높이 28, 56, 84px로 변환(다크는 글자 stroke `#ECE5D8`, 판 stroke `#5A5246`).
+
 ## 고칠 곳 (화면 파일, 이번 범위 밖)
 
 - `app/lib/core/widgets/lp_disc.dart:61` RadialGradient 하드코딩 색을 `Palette.vinyl` 단색과 옅은 원 한 줄로, 다크에서 outlineVariant 테두리 추가, 그림자 추가.
