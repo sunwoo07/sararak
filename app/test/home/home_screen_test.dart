@@ -86,19 +86,22 @@ void main() {
     expect(find.text('11월 17일 저녁'), findsOneWidget);
   });
 
-  testWidgets('잔디는 위가 오래된 주, 이번 주도 일요일 열에서 시작한다', (t) async {
+  testWidgets('잔디는 달마다 한 줄, 같은 열은 같은 요일', (t) async {
     await pump(t, now: DateTime(2026, 11, 17, 19));
-    final first = t.getTopLeft(find.byKey(const ValueKey('grass-0-0')));
-    final last = t.getTopLeft(find.byKey(const ValueKey('grass-11-0')));
-    expect(last.dx, first.dx);
-    expect(last.dy, greaterThan(first.dy));
-    expect(find.text('수'), findsOneWidget);
+    Offset at(int r, int d) =>
+        t.getTopLeft(find.byKey(ValueKey('grass-$r-$d')));
+    // 9/6, 10/4, 11/8은 모두 일요일, 같은 열(7)
+    expect(at(0, 6).dx, at(2, 8).dx);
+    expect(at(1, 4).dx, at(2, 8).dx);
+    expect(at(2, 8).dy, greaterThan(at(0, 6).dy));
+    expect(find.byKey(const ValueKey('grass-2-17')), findsOneWidget);
+    expect(find.byKey(const ValueKey('grass-2-18')), findsNothing);
   });
 
   testWidgets('잔디가 제목 줄 위에', (t) async {
     await pump(t);
     expect(
-      t.getTopLeft(find.byKey(const ValueKey('grass-11-2'))).dy,
+      t.getTopLeft(find.byKey(const ValueKey('grass-2-17'))).dy,
       lessThan(t.getTopLeft(find.text('이어서 읽을까요?')).dy),
     );
   });
@@ -122,9 +125,13 @@ void main() {
     await t.pump();
   });
 
-  group('잔디 360dp 폭', () {
-    Future<void> phone(WidgetTester t, {double textScale = 1}) async {
-      t.view.physicalSize = const Size(360, 800);
+  group('잔디 폭', () {
+    Future<void> sized(
+      WidgetTester t,
+      double width, {
+      double textScale = 1,
+    }) async {
+      t.view.physicalSize = Size(width, 800);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await pump(
@@ -145,24 +152,32 @@ void main() {
           ),
         ],
       );
+      expect(t.takeException(), isNull);
+      // 목록 좌우 여백 16씩을 뺀 폭을 꽉 채운다.
+      expect(t.getSize(find.byKey(const ValueKey('grass'))).width, width - 32);
+      expect(
+        t.getBottomRight(find.byKey(const ValueKey('grass-0-30'))).dx,
+        lessThanOrEqualTo(width - 16),
+      );
     }
 
-    testWidgets('넘침 없이 12주가 화면 안에, 월 라벨과 요약 라벨', (t) async {
-      await phone(t);
-      expect(t.takeException(), isNull);
-      expect(
-        t.getBottomRight(find.byKey(const ValueKey('grass-11-2'))).dx,
-        lessThanOrEqualTo(360),
-      );
+    testWidgets('360dp: 넘침 없이 꽉 차고 월 라벨과 요약 라벨', (t) async {
+      await sized(t, 360);
       for (final m in ['9월', '10월', '11월']) {
         expect(find.text(m), findsOneWidget);
       }
-      expect(find.bySemanticsLabel('최근 12주 독서 기록, 읽은 날 1일'), findsOneWidget);
+      expect(find.text('일'), findsWidgets);
+      expect(find.text('월'), findsNothing); // 좁으면 일요일 열에만
+      expect(find.bySemanticsLabel('최근 3개월 독서 기록, 읽은 날 1일'), findsOneWidget);
+    });
+
+    testWidgets('큰 화면: 넘침 없이 꽉 차고 요일 머리줄 전부', (t) async {
+      await sized(t, 1200);
+      expect(find.text('월'), findsWidgets);
     });
 
     testWidgets('글꼴 배율 2배에서도 넘침 없음', (t) async {
-      await phone(t, textScale: 2);
-      expect(t.takeException(), isNull);
+      await sized(t, 360, textScale: 2);
       expect(find.text('11월'), findsOneWidget);
     });
   });

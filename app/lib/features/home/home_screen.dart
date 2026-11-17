@@ -30,7 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime _now() => (widget.now ?? DateTime.now)();
 
   Future<_Loaded> _load() async {
-    final from = grassDays(_now()).first;
+    final from = grassMonths(_now()).first.month;
     final (books, sessions) = await (
       (widget.loadBooks ?? myBooks)(),
       (widget.loadSessions ??
@@ -233,28 +233,32 @@ class _ContinueCard extends StatelessWidget {
   }
 }
 
-/// 위에 요일 머리줄, 아래로 주를 쌓는다(위가 오래된 주). 달이 시작하는 줄 왼쪽에 월 이름.
+/// 최근 3개월을 한 달 한 줄로(위가 오래된 달). 왼쪽에 월 이름, 위에 요일 머리줄.
 class _Grass extends StatelessWidget {
   const _Grass({required this.today, required this.read});
 
   final DateTime today;
   final Map<DateTime, Duration> read;
 
-  static const _gap = 3.0;
+  static const _cols = 37; // 앞 빈칸 최대 6 + 31일
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    final days = grassDays(today);
+    final months = grassMonths(today);
     final end = DateTime(today.year, today.month, today.day);
     const alpha = [0.0, 0.3, 0.6, 1.0];
-    final readDays = days
-        .where(
-          (d) => !d.isAfter(end) && grassLevel(read[d] ?? Duration.zero) > 0,
-        )
-        .length;
+    var readDays = 0;
+    for (final m in months) {
+      for (var d = 1; d <= m.days; d++) {
+        final day = DateTime(m.month.year, m.month.month, d);
+        if (!day.isAfter(end) && grassLevel(read[day] ?? Duration.zero) > 0) {
+          readDays++;
+        }
+      }
+    }
     return Semantics(
-      label: '최근 12주 독서 기록, 읽은 날 $readDays일',
+      label: '최근 3개월 독서 기록, 읽은 날 $readDays일',
       child: ExcludeSemantics(
         // 라벨은 칸 크기에 맞춘 보조 표시라 너무 커지지 않게 묶는다. 내용은 Semantics 라벨이 전한다.
         child: MediaQuery.withClampedTextScaling(
@@ -266,79 +270,68 @@ class _Grass extends StatelessWidget {
               final scaled = MediaQuery.textScalerOf(context)
                   .scale(style.fontSize!);
               final gutter = scaled * 2.4 + 6; // '10월' 너비
-              // 12줄이라 홈을 너무 차지하지 않게 칸에 상한을 둔다.
-              final cell = ((box.maxWidth - gutter - 6 * _gap) / 7).clamp(
-                8.0,
-                18.0,
-              );
+              final slot = (box.maxWidth - gutter) / _cols;
+              final gap = (slot * 0.15).clamp(1.0, 3.0);
+              // 칸이 좁아 글자가 겹치면 일요일 열에만 표시한다.
+              final allDays = slot >= 12 && slot >= scaled;
               Widget label(String s) => Text(s, style: style, softWrap: false);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Widget row(
+                double height,
+                Widget? head,
+                Widget? Function(int) at,
+              ) => Row(
                 children: [
-                  Row(
-                    children: [
-                      SizedBox(width: gutter),
-                      for (var i = 0; i < 7; i++)
-                        Padding(
-                          padding: EdgeInsets.only(left: i == 0 ? 0 : _gap),
-                          child: SizedBox(
-                            width: cell,
-                            child: Center(child: label('일월화수목금토'[i])),
-                          ),
-                        ),
-                    ],
+                  SizedBox(
+                    width: gutter,
+                    height: height,
+                    child: Align(alignment: Alignment.centerLeft, child: head),
                   ),
-                  for (var w = 0; w < 12; w++)
+                  for (var col = 0; col < _cols; col++)
+                    Expanded(
+                      child: SizedBox(
+                        height: height,
+                        child: Center(child: at(col)),
+                      ),
+                    ),
+                ],
+              );
+              return Column(
+                key: const ValueKey('grass'),
+                children: [
+                  row(scaled, null, (col) {
+                    if (!allDays && col % 7 != 0) return null;
+                    return OverflowBox(
+                      maxWidth: double.infinity,
+                      child: label('일월화수목금토'[col % 7]),
+                    );
+                  }),
+                  for (final (r, m) in months.indexed)
                     Padding(
-                      padding: const EdgeInsets.only(top: _gap),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: gutter,
-                            height: cell,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child:
-                                  days
-                                      .skip(w * 7)
-                                      .take(7)
-                                      .any((d) => d.day == 1)
-                                  ? label('${days[w * 7 + 6].month}월')
+                      padding: EdgeInsets.only(top: gap),
+                      child: row(
+                        slot > scaled ? slot : scaled,
+                        label('${m.month.month}월'),
+                        (col) {
+                          final d = col - m.offset + 1;
+                          if (d < 1 || d > m.days) return null;
+                          final day = DateTime(m.month.year, m.month.month, d);
+                          if (day.isAfter(end)) return null;
+                          final l = grassLevel(read[day] ?? Duration.zero);
+                          return Container(
+                            key: ValueKey('grass-$r-$d'),
+                            width: slot - gap,
+                            height: slot - gap,
+                            decoration: BoxDecoration(
+                              color: l == 0
+                                  ? c.surfaceContainerHighest
+                                  : c.primary.withValues(alpha: alpha[l]),
+                              border: day == end
+                                  ? Border.all(color: c.onSurface, width: 1.5)
                                   : null,
+                              borderRadius: BorderRadius.circular(slot / 6),
                             ),
-                          ),
-                          for (var i = 0; i < 7; i++)
-                            Padding(
-                              padding: EdgeInsets.only(left: i == 0 ? 0 : _gap),
-                              child: days[w * 7 + i].isAfter(end)
-                                  ? SizedBox.square(dimension: cell)
-                                  : Container(
-                                      key: ValueKey('grass-$w-$i'),
-                                      width: cell,
-                                      height: cell,
-                                      decoration: BoxDecoration(
-                                        color: () {
-                                          final l = grassLevel(
-                                            read[days[w * 7 + i]] ??
-                                                Duration.zero,
-                                          );
-                                          return l == 0
-                                              ? c.surfaceContainerHighest
-                                              : c.primary.withValues(
-                                                  alpha: alpha[l],
-                                                );
-                                        }(),
-                                        border: days[w * 7 + i] == end
-                                            ? Border.all(
-                                                color: c.onSurface,
-                                                width: 1.5,
-                                              )
-                                            : null,
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                    ),
-                            ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                 ],
