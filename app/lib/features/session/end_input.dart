@@ -33,8 +33,8 @@ int? parseEndPage(String text, {int? totalPages}) {
   return totalPages != null && n > totalPages ? totalPages : n;
 }
 
-/// 1분 미만은 지우고, 아니면 저장. 마지막 페이지면 완독 처리.
-Future<void> saveSession({
+/// 1분 미만은 지우고, 아니면 저장. 마지막 페이지면 완독 처리하고 true.
+Future<bool> saveSession({
   required SessionRepository repo,
   required SessionRow row,
   required MyBook book,
@@ -48,7 +48,10 @@ Future<void> saveSession({
     pausedAt: row.pausedAt,
     now: endedAt,
   );
-  if (read < minSession) return repo.discard(row.id);
+  if (read < minSession) {
+    await repo.discard(row.id);
+    return false;
+  }
   await repo.finish(
     row.id,
     endedAt: endedAt,
@@ -56,8 +59,10 @@ Future<void> saveSession({
     endPage: endPage,
     liked: liked,
   );
-  if (endPage == null) return;
+  if (endPage == null) return false;
   await repo.setCurrentPage(book.isbn, endPage);
   final pages = book.pages;
-  if (pages != null && endPage >= pages) await repo.markFinished(book.isbn);
+  if (pages == null || endPage < pages) return false;
+  await repo.markFinished(book.isbn);
+  return true;
 }

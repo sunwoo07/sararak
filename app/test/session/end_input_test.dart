@@ -64,13 +64,15 @@ void main() {
 
   test('1분 미만이면 지운다', () async {
     final repo = FakeRepo();
-    await saveSession(
+    final done = await saveSession(
       repo: repo,
       row: rowStartedAt(t0),
       book: book(pages: 280),
       endedAt: t0.add(const Duration(seconds: 59)),
+      endPage: 280,
     );
     expect(repo.calls, ['discard']);
+    expect(done, isFalse);
   });
 
   test('멈춘 시간을 빼고 1분 미만이면 지운다', () async {
@@ -86,7 +88,7 @@ void main() {
 
   test('마지막 페이지면 완독 처리', () async {
     final repo = FakeRepo();
-    await saveSession(
+    final done = await saveSession(
       repo: repo,
       row: rowStartedAt(t0),
       book: book(pages: 280),
@@ -94,22 +96,24 @@ void main() {
       endPage: 280,
     );
     expect(repo.calls, ['finish', 'setCurrentPage 280', 'markFinished']);
+    expect(done, isTrue);
   });
 
   test('페이지 없이 저장하면 시간만', () async {
     final repo = FakeRepo();
-    await saveSession(
+    final done = await saveSession(
       repo: repo,
       row: rowStartedAt(t0),
       book: book(pages: 280),
       endedAt: t0.add(const Duration(minutes: 30)),
     );
     expect(repo.calls, ['finish']);
+    expect(done, isFalse);
   });
 
   test('전체 페이지를 모르면 완독 처리하지 않는다', () async {
     final repo = FakeRepo();
-    await saveSession(
+    final done = await saveSession(
       repo: repo,
       row: rowStartedAt(t0),
       book: book(),
@@ -117,6 +121,7 @@ void main() {
       endPage: 999,
     );
     expect(repo.calls, ['finish', 'setCurrentPage 999']);
+    expect(done, isFalse);
   });
 
   test('끝낼 때 화면에서 쓴 멈춘 시간을 함께 저장한다', () async {
