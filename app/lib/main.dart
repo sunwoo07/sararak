@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/tap_sound.dart';
 import 'features/session/session_controller.dart';
 import 'features/sound/session_audio.dart';
 import 'router.dart';
@@ -42,6 +43,16 @@ class SararakApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(title: '사라락', routerConfig: router);
+    return MaterialApp.router(
+      title: '사라락',
+      routerConfig: router,
+      builder: (_, child) => TapSound(silent: _inSession, child: child!),
+    );
   }
+}
+
+/// 독서 세션 화면에서는 효과음을 내지 않는다(읽기 끝내기 화면은 제외)
+bool _inSession() {
+  final at = router.state.matchedLocation;
+  return at.startsWith('/session/') && at != '/session/end';
 }
