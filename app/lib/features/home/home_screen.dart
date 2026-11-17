@@ -65,7 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: FutureBuilder(
           future: _data,
           builder: (context, snap) {
-            if (snap.hasError) {
+            if (snap.hasError &&
+                snap.connectionState != ConnectionState.waiting) {
               return Center(
                 child: TextButton(
                   onPressed: _reload,
@@ -73,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
             }
-            final d = snap.data;
+            final d = snap.hasError ? null : snap.data;
             if (d == null) {
               return const Center(child: CircularProgressIndicator());
             }
@@ -213,6 +214,7 @@ class _Grass extends StatelessWidget {
     final end = DateTime(today.year, today.month, today.day);
     const alpha = [0.0, 0.3, 0.6, 1.0];
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (var w = 0; w < 12; w++)
@@ -223,6 +225,7 @@ class _Grass extends StatelessWidget {
                 for (var i = 0; i < 7; i++)
                   if (!days[w * 7 + i].isAfter(end))
                     Container(
+                      key: ValueKey('grass-$w-$i'),
                       width: 12,
                       height: 12,
                       margin: EdgeInsets.only(top: i == 0 ? 0 : 3),
