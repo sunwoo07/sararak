@@ -145,3 +145,24 @@ Future<MyBook?> myBook(String isbn) async {
       .maybeSingle();
   return row == null ? null : MyBook.fromRow(row);
 }
+
+/// YES24에 없는 책: book 함수가 books 행을 만들고, 그 isbn으로 서재에 넣는다.
+Future<String> addManualBook({
+  required String title,
+  String? author,
+  int? pages,
+  required Genre genre,
+}) async {
+  final res = await supabase.functions.invoke(
+    'book',
+    body: {
+      'manual': {'title': title, 'author': author, 'pages': pages},
+    },
+  );
+  final isbn = (res.data as Map)['isbn'] as String;
+  await supabase.from('user_books').upsert({
+    'isbn': isbn,
+    'genre': genre.key,
+  }, ignoreDuplicates: true);
+  return isbn;
+}
