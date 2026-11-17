@@ -86,6 +86,12 @@ void main() {
   });
   tearDown(() => c.dispose());
 
+  /// 플레이어를 바꾼 뒤 컨테이너를 새로 만든다
+  void rebuild() {
+    c.dispose();
+    c = container();
+  }
+
   ReplayController replay() => c.read(replayProvider.notifier);
 
   test('곡을 순서대로 틀고 마지막 곡이 끝나면 멈춘다', () async {
@@ -115,20 +121,39 @@ void main() {
 
   test('열리지 않는 곡은 건너뛰고, 전부 실패하면 멈춘다', () async {
     music = FakePlayer(failUrls: {'ua'});
-    c = container();
+    rebuild();
     await replay().toggle(session('s1'));
     expect(c.read(replayProvider)?.track?.id, 'b');
 
     music = FakePlayer(failUrls: {'ua', 'ub'});
-    c = container();
+    rebuild();
     await replay().toggle(session('s1'));
     expect(c.read(replayProvider), isNull);
     expect(ambient.playing, isFalse);
   });
 
+  test('로드 실패가 스트림 오류로도 와도 한 곡만 넘어간다', () async {
+    music = FakePlayer(failUrls: {'ub'}, failEmitsError: true);
+    repo.replays['s1'] = (
+      music: [track('a', 'ua'), track('b', 'ub'), track('c', 'uc')],
+      ambient: null,
+    );
+    rebuild();
+    final played = <String?>[];
+    await replay().toggle(session('s1'));
+    c.listen(replayProvider, (_, n) {
+      if (n?.track != null) played.add(n!.track!.id);
+    });
+    music.complete();
+    await pumpEventQueue();
+    expect(c.read(replayProvider)?.track?.id, 'c');
+    expect(music.url, 'uc');
+    expect(played, ['c']);
+  });
+
   test('환경음이 열리지 않아도 음악은 튼다', () async {
     ambient = FakePlayer(failUrls: {'ur'});
-    c = container();
+    rebuild();
     await replay().toggle(session('s1'));
     expect(c.read(replayProvider)?.track?.id, 'a');
     expect(music.playing, isTrue);

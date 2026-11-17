@@ -44,7 +44,8 @@ class FakeRepo implements SessionRepository {
   @override
   Future<SessionRow?> openSession() async => open;
   @override
-  Future<MyBook?> book(String isbn) async => MyBook(isbn: isbn, title: isbn, addedAt: DateTime(2026));
+  Future<MyBook?> book(String isbn) async =>
+      MyBook(isbn: isbn, title: isbn, addedAt: DateTime(2026));
   @override
   Future<List<Track>> catalog() async => tracks;
   @override
