@@ -45,10 +45,12 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
             (f, t) => ref
                 .read(sessionRepositoryProvider)
                 .endedSessions(from: f, to: t))(from, to);
-    // 책은 한 번만 읽는다. 실패하면 다음 로드에서 다시 시도한다.
-    _books ??= {
-      for (final b in await (widget.loadBooks ?? myBooks)()) b.isbn: b,
-    };
+    // 책은 캐시해 두고, 탭이 살아 있는 사이 새 책의 세션이 오면 다시 읽는다
+    if (_books == null || sessions.any((s) => !_books!.containsKey(s.isbn))) {
+      _books = {
+        for (final b in await (widget.loadBooks ?? myBooks)()) b.isbn: b,
+      };
+    }
     return (sessions: sessions, books: _books!);
   }
 

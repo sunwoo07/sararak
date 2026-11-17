@@ -155,4 +155,46 @@ void main() {
     await t.pump();
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
+
+  testWidgets('처음 책 목록에 없는 isbn의 세션이 오면 책을 다시 조회해 제목이 보인다', (t) async {
+    var bookCalls = 0;
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          replayPlayersProvider.overrideWithValue((
+            music: FakePlayer(),
+            ambient: FakePlayer(),
+          )),
+          sessionControllerProvider.overrideWith(NoSession.new),
+        ],
+        child: MaterialApp(
+          home: RecordsScreen(
+            now: () => today,
+            loadBooks: () async => [
+              if (++bookCalls > 1)
+                MyBook(isbn: 'A', title: '새 책', addedAt: DateTime(2026)),
+            ],
+            loadSessions: (from, to) async => [
+              if (from == DateTime(2026, 11))
+                sess('s1', DateTime(2026, 11, 17, 9)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.text('새 책'), findsNothing);
+    // 다른 달에 다녀오면 세션을 다시 읽고, 맵에 없는 isbn이라 책도 다시 읽는다
+    await t.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.text('17'));
+    await t.pump();
+    expect(bookCalls, 2);
+    expect(find.text('새 책'), findsOneWidget);
+  });
 }
