@@ -11,19 +11,16 @@ String progressLabel(MyBook b) {
 double? progressValue(MyBook b) =>
     b.pages == null ? null : (b.currentPage / b.pages!).clamp(0, 1).toDouble();
 
-/// 오늘이 든 주의 일요일에서 11주 전 일요일부터 그 주 토요일까지 84일.
-List<DateTime> grassDays(DateTime today) {
-  // DateTime 생성자로 일수를 더해 DST와 무관하게 날짜만 다룬다.
-  final sunday = DateTime(
-    today.year,
-    today.month,
-    today.day - today.weekday % 7 - 77,
-  );
-  return [
-    for (var i = 0; i < 84; i++)
-      DateTime(sunday.year, sunday.month, sunday.day + i),
-  ];
-}
+/// 이번 달을 포함한 최근 3개월, 오래된 달부터. offset은 1일의 요일(일요일=0)이라
+/// d일은 열 offset + d - 1에 놓여 같은 열이 늘 같은 요일이 된다.
+List<({DateTime month, int offset, int days})> grassMonths(DateTime today) => [
+  for (var k = 2; k >= 0; k--)
+    (
+      month: DateTime(today.year, today.month - k),
+      offset: DateTime(today.year, today.month - k).weekday % 7,
+      days: DateTime(today.year, today.month - k + 1, 0).day,
+    ),
+];
 
 Map<DateTime, Duration> dailyRead(Iterable<PastSession> s) {
   final m = <DateTime, Duration>{};

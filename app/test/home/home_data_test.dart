@@ -33,13 +33,17 @@ void main() {
     expect(progressValue(b(400, 320)), 1.0);
   });
 
-  test('grassDays: 12주, 일요일 시작, 오늘이 든 주의 토요일까지', () {
-    final days = grassDays(DateTime(2026, 11, 17, 21));
-    expect(days.length, 84);
-    expect(days.first, DateTime(2026, 8, 30));
-    expect(days.last, DateTime(2026, 11, 21));
-    expect(grassDays(DateTime(2026, 11, 22)).first.weekday, DateTime.sunday);
-    expect(grassDays(DateTime(2026, 11, 21)).last, DateTime(2026, 11, 21));
+  test('grassMonths: 최근 3개월, 1일 요일만큼 앞 칸', () {
+    final m = grassMonths(DateTime(2026, 11, 17, 21));
+    expect(m.map((e) => e.month), [
+      DateTime(2026, 9),
+      DateTime(2026, 10),
+      DateTime(2026, 11),
+    ]);
+    expect(m.map((e) => e.offset), [2, 4, 0]); // 9/1 화, 10/1 목, 11/1 일
+    expect(m.map((e) => e.days), [30, 31, 30]);
+    expect(grassMonths(DateTime(2027, 1, 5)).first.month, DateTime(2026, 11));
+    expect(grassMonths(DateTime(2028, 3, 1))[1].days, 29);
   });
 
   test('dailyRead는 시작일에 합산', () {
