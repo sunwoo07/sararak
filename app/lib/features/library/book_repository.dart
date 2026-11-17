@@ -24,10 +24,14 @@ class MyBook {
     this.currentPage = 0,
     this.finishedAt,
     this.lastReadAt,
+    this.link,
+    this.rating,
+    this.review,
   });
 
   final String isbn, title;
-  final String? author, coverUrl;
+  final String? author, coverUrl, link, review;
+  final int? rating;
   final int? pages;
   final Genre? genre;
   final int currentPage;
@@ -48,6 +52,9 @@ class MyBook {
     currentPage: currentPage,
     finishedAt: finishedAt,
     lastReadAt: t,
+    link: link,
+    rating: rating,
+    review: review,
   );
 
   /// user_books 행 + books(...) 조인
@@ -64,12 +71,15 @@ class MyBook {
       genre: Genre.fromKey((r['genre'] ?? b['genre']) as String?),
       currentPage: r['current_page'] as int? ?? 0,
       finishedAt: finished == null ? null : DateTime.parse(finished).toLocal(),
+      link: b['link'] as String?,
+      rating: r['rating'] as int?,
+      review: r['review'] as String?,
     );
   }
 }
 
 const myBookColumns =
-    'isbn, genre, current_page, finished_at, created_at, books(title, author, cover_url, pages, genre)';
+    'isbn, genre, current_page, finished_at, created_at, rating, review, books(title, author, cover_url, pages, genre, link)';
 
 Future<List<BookHit>> searchBooks(String q) async {
   final res = await supabase.functions.invoke('book', body: {'q': q});
