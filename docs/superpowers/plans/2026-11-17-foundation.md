@@ -39,6 +39,7 @@
 | `DayPart.label` (`아침` `낮` `저녁` `밤`) | `lib/features/sound/sound_types.dart` | 홈 |
 | `BookCover`, `LpDisc`, `ReasonIcons`, `Yes24Credit` | `lib/core/widgets/` | 전부 |
 | `MyBook.addedAt`, `MyBook.lastReadAt`, `myBooks()` | `book_repository.dart` | 홈, 서재, 책 상세 |
+| `sortReading(Iterable<MyBook>) -> List<MyBook>` | `book_repository.dart` | 홈, 서재 |
 | `PastSession`, `SessionRepository.endedSessions(...)` | `session_repository.dart` | 홈, 기록, 책 상세 |
 | `replayProvider`, `ReplayButton` | `lib/features/sound/replay.dart`, `lib/core/widgets/replay_button.dart` | 기록, 책 상세 |
 | 라우트 `/`, `/library`, `/records`, `/book/:isbn`, 자리표시 화면 | `lib/router.dart`, 각 기능 폴더 | 전부 |
@@ -56,7 +57,7 @@
 **Interfaces:**
 - Produces: `Track? pickAmbientTrack(List<Track> catalog, {required String key, String? id, required Random rng})`. `SessionRow.ambientId` (`String?`). `createSession(..., required String? ambientId)`.
 
-- [ ] **Step 1: 실패하는 테스트 작성** (`matching_test.dart`)
+- [x] **Step 1: 실패하는 테스트 작성** (`matching_test.dart`)
 
 ```dart
 group('pickAmbientTrack', () {
@@ -83,23 +84,23 @@ group('pickAmbientTrack', () {
 - `begin은 고른 환경음 id를 createSession에 넘긴다`: `openSession`이 null인 가짜 저장소, catalog에 6개 key마다 ambient 하나. 기록된 `ambientId`의 음원 제목이 `state.ambientTitle`과 같은지 확인. 테스트 환경에서 `currentWeather()`가 위치 권한 때문에 끝나지 않으면 이 테스트는 빼고 아래 restore 테스트만 둔다.
 - `restore는 row.ambientId의 음원을 쓴다`: `openRow`에 `ambientId: 'r2'`, catalog에 `r1`, `r2`(둘 다 `rain`) → `state.ambientTitle == '빗소리 2'`.
 
-- [ ] **Step 2: 실패 확인**
+- [x] **Step 2: 실패 확인**
 
 Run: `fvm flutter test test/sound/matching_test.dart test/session/session_controller_test.dart`
 Expected: FAIL (`pickAmbientTrack` 없음, `ambientId` 파라미터 없음)
 
-- [ ] **Step 3: 구현**
+- [x] **Step 3: 구현**
 
 - `pickAmbientTrack`: `kind == 'ambient'` 중 `id`가 일치하면 그것, 아니면 `moods.contains(key)`인 것 중 무작위, 없으면 null.
 - `SessionRow`에 `ambientId` 필드(`copyWith`, `fromRow`의 `r['ambient_id']`), `_cols`에 `ambient_id` 추가. `createSession`이 `'ambient_id': ambientId`를 넣는다.
 - 컨트롤러: `_begin`은 `pickAmbient`로 key를 고른 뒤 `pickAmbientTrack(catalog, key: ambientKey, rng: _rng)`로 음원을 정해 `ambientId: ambient?.id`로 세션을 만든다. `_restore`는 `pickAmbientTrack(catalog, key: row.ambientKey, id: row.ambientId, rng: _rng)`. `_play(row, book, catalog, ambient)`는 음원을 인자로 받고 직접 고르지 않는다.
 
-- [ ] **Step 4: 통과 확인**
+- [x] **Step 4: 통과 확인**
 
 Run: `fvm flutter analyze && fvm flutter test`
 Expected: No issues found, All tests passed
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add app/lib/features/sound/matching.dart app/lib/features/session app/test
@@ -128,7 +129,7 @@ git commit -m "feat(session): 세션에서 실제로 튼 환경음을 기록하�
   - `Yes24Credit()`: `도서 정보 제공: 예스24`, `bodySmall`, 가운데 정렬
   - `LpDisc`: 기존 그대로, 경로만 `core/widgets/lp_disc.dart`
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 ```dart
 // format_test.dart
@@ -154,21 +155,21 @@ testWidgets('ReasonIcons는 날씨가 없으면 아이콘 두 개', (t) async {
 });
 ```
 
-- [ ] **Step 2: 실패 확인**
+- [x] **Step 2: 실패 확인**
 
 Run: `fvm flutter test test/core`
 Expected: FAIL (파일 없음)
 
-- [ ] **Step 3: 구현하고 세션 화면과 끝내기 화면을 공용 부품으로 바꾼다**
+- [x] **Step 3: 구현하고 세션 화면과 끝내기 화면을 공용 부품으로 바꾼다**
 
 끝내기 화면의 `'${minutes ~/ 60}시간 ${minutes % 60}분'`은 `formatReadTime`으로 바꾼다(정각이 `2시간 0분`으로 나오던 것이 고쳐진다). 세션 화면의 큰 타이머(`_hms`)는 그대로 둔다.
 
-- [ ] **Step 4: 통과 확인**
+- [x] **Step 4: 통과 확인**
 
 Run: `fvm flutter analyze && fvm flutter test`
 Expected: No issues found, All tests passed
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add app/lib app/test
@@ -189,12 +190,13 @@ git commit -m "refactor(core): 표지, LP, 이유 아이콘, 시간 표기를 �
   - `MyBook`에 `DateTime addedAt`(`user_books.created_at`), `DateTime? lastReadAt`(그 책의 끝난 세션 중 가장 늦은 `ended_at`). `myBookColumns`에 `created_at` 추가.
   - `Future<List<MyBook>> myBooks()`: 읽는 중과 완독 전부, 정렬 없음(화면이 정렬). `user_books` 조회 한 번과 `reading_sessions.select('isbn, ended_at').not('ended_at', 'is', null)` 한 번을 받아 `withLastRead`로 합친다.
   - `List<MyBook> withLastRead(List<MyBook> books, List<({String isbn, DateTime endedAt})> ended)`: 순수 함수
+  - `List<MyBook> sortReading(Iterable<MyBook> books)`: 순수 함수. `finishedAt == null`인 책만, `lastReadAt` 최근 순, `lastReadAt`이 null인 책은 그 뒤에 `addedAt` 최근 순. 테스트(`book_repository_test.dart`): 읽은 책 둘(11/1, 11/5), 안 읽은 책 둘(addedAt 다름), 완독 책 하나 → 순서 [11/5, 11/1, 최근 추가, 오래전 추가], 완독 책 제외.
   - `myReadingBooks()`는 Task 5에서 임시 홈과 함께 지운다.
   - `class PastSession { String id, isbn; DateTime startedAt, endedAt; int pausedMs; int? startPage, endPage; Mood mood; Weather? weather; DayPart dayPart; bool? liked; String ambientKey; String? ambientId; int trackCount; Duration get readTime; }` 와 `PastSession.fromRow(Map)`. 시각은 `toLocal()`로 바꿔 둔다.
   - `SessionRepository.endedSessions({DateTime? from, DateTime? to, String? isbn}) -> Future<List<PastSession>>`: `ended_at` not null, `started_at >= from`, `started_at < to`, `isbn` 일치, `started_at` 오름차순. 선택 열에 `session_tracks(count)`를 넣어 `trackCount`를 채운다.
   - `SessionRepository.replayOf(PastSession s) -> Future<({List<Track> music, Track? ambient})>`: `session_tracks`를 `position` 순으로 `tracks(...)`와 함께 읽어 `track_id`가 null인 행을 빼고, 환경음은 `catalog()`와 `pickAmbientTrack(catalog, key: s.ambientKey, id: s.ambientId, rng: Random())`.
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 ```dart
 // past_session_test.dart
@@ -226,21 +228,21 @@ test('withLastRead는 책마다 가장 늦은 종료 시각', () {
 });
 ```
 
-- [ ] **Step 2: 실패 확인**
+- [x] **Step 2: 실패 확인**
 
 Run: `fvm flutter test test/library/book_repository_test.dart test/session/past_session_test.dart`
 Expected: FAIL
 
-- [ ] **Step 3: 구현**
+- [x] **Step 3: 구현**
 
 `MyBook` 생성자에 `addedAt`이 필수로 늘어나므로 테스트의 `MyBook(...)` 호출을 함께 고친다.
 
-- [ ] **Step 4: 통과 확인**
+- [x] **Step 4: 통과 확인**
 
 Run: `fvm flutter analyze && fvm flutter test`
 Expected: No issues found, All tests passed
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add app/lib app/test
@@ -270,7 +272,7 @@ git commit -m "feat(library): 화면 공용 책 목록과 끝난 세션 조회 �
 
 동작: 곡은 목록 순서로 한 번씩. `completed` 또는 스트림 오류면 다음 곡, `setUrl` 실패면 그다음 곡을 시도한다. 더 없으면 `stop()`. 환경음은 `LoopMode.one`, 음량 0.35(세션과 같게), 로드 실패면 환경음 없이 계속. `ref.listen(sessionControllerProvider, ...)`로 세션이 생기면 `stop()`. 셔플과 반복은 없다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** (`replay_test.dart`, `ProviderContainer`에 가짜 플레이어와 `replayOf`가 정해진 목록을 주는 가짜 저장소를 override)
+- [x] **Step 1: 실패하는 테스트 작성** (`replay_test.dart`, `ProviderContainer`에 가짜 플레이어와 `replayOf`가 정해진 목록을 주는 가짜 저장소를 override)
 
 ```dart
 test('곡을 순서대로 틀고 마지막 곡이 끝나면 멈춘다', () async {
@@ -297,19 +299,19 @@ test('재생 중에 세션이 시작되면 멈춘다', () async {
 
 `ReplayButton` 위젯 테스트: `trackCount: 0`이면 `Icons.play_arrow` 없음.
 
-- [ ] **Step 2: 실패 확인**
+- [x] **Step 2: 실패 확인**
 
 Run: `fvm flutter test test/sound`
 Expected: FAIL (`replay.dart` 없음)
 
-- [ ] **Step 3: 구현**
+- [x] **Step 3: 구현**
 
-- [ ] **Step 4: 통과 확인**
+- [x] **Step 4: 통과 확인**
 
 Run: `fvm flutter analyze && fvm flutter test`
 Expected: No issues found, All tests passed
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add app/lib app/test
@@ -337,7 +339,7 @@ git commit -m "feat(sound): 지난 세션 소리를 다시 듣는 재생기 추�
   - 라우트: `StatefulShellRoute.indexedStack` 가지 `/` → `HomeScreen`, `/library` → `LibraryScreen`, `/records` → `RecordsScreen`. 탭 밖: `/add`, `/session/end`, `/session/:isbn`, `/book/:isbn` → `BookScreen(isbn:)`. 순서 주석(`/session/end`가 먼저)은 유지.
   - `HomeScreen`: 임시 홈의 책 목록을 그대로 두되 `myBooks()`에서 `finishedAt == null`만, 로그아웃은 AppBar 오른쪽. `LibraryScreen`, `RecordsScreen`, `BookScreen`은 `Center(Text('서재'))`처럼 이름만 보이는 자리표시. 화면 워크트리가 이 파일들을 채운다.
 
-- [ ] **Step 1: 실패하는 테스트 작성** (`resume_test.dart`)
+- [x] **Step 1: 실패하는 테스트 작성** (`resume_test.dart`)
 
 ```dart
 final now = DateTime(2026, 11, 17, 12);
@@ -365,24 +367,24 @@ test('추정이 지금보다 늦으면 지금', () {
 });
 ```
 
-- [ ] **Step 2: 실패 확인**
+- [x] **Step 2: 실패 확인**
 
 Run: `fvm flutter test test/session/resume_test.dart`
 Expected: FAIL
 
-- [ ] **Step 3: 구현** (`decideResume`, `AppShell`, 라우터, 화면 파일 이동과 자리표시, `myReadingBooks` 삭제)
+- [x] **Step 3: 구현** (`decideResume`, `AppShell`, 라우터, 화면 파일 이동과 자리표시, `myReadingBooks` 삭제)
 
-- [ ] **Step 4: 통과 확인**
+- [x] **Step 4: 통과 확인**
 
 Run: `fvm flutter analyze && fvm flutter test`
 Expected: No issues found, All tests passed
 
-- [ ] **Step 5: 기기에서 확인**
+- [ ] **Step 5: 기기에서 확인** (건너뜀: 기반 워크트리에 .env와 기기가 없음)
 
 Run: `fvm flutter run --dart-define-from-file=.env` (Android)
 Expected: 하단 탭 3개가 보이고 탭을 오가도 각 탭이 유지된다. 홈의 책을 눌러 세션을 시작하고 앱을 강제 종료한 뒤 다시 열면 세션 화면으로 돌아온다. 서재와 기록 탭에서 앱을 열어도 같다.
 
-- [ ] **Step 6: 커밋**
+- [x] **Step 6: 커밋**
 
 ```bash
 git add app/lib app/test

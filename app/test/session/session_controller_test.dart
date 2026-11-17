@@ -37,13 +37,17 @@ final openRow = SessionRow(
 
 class FakeRepo implements SessionRepository {
   final calls = <String>[];
+  SessionRow? open = openRow;
+  String? createdAmbientId;
+  List<Track> tracks = const [];
 
   @override
-  Future<SessionRow?> openSession() async => openRow;
+  Future<SessionRow?> openSession() async => open;
   @override
-  Future<MyBook?> book(String isbn) async => MyBook(isbn: isbn, title: isbn);
+  Future<MyBook?> book(String isbn) async =>
+      MyBook(isbn: isbn, title: isbn, addedAt: DateTime(2026));
   @override
-  Future<List<Track>> catalog() async => const [];
+  Future<List<Track>> catalog() async => tracks;
   @override
   Future<int> nextPosition(String id) async => 0;
   @override
@@ -54,10 +58,24 @@ class FakeRepo implements SessionRepository {
     required Weather? weather,
     required DayPart part,
     required String ambientKey,
+    required String? ambientId,
   }) async {
     calls.add('create $isbn');
-    throw StateError('열린 세션이 있으면 새로 만들면 안 된다');
+    if (open != null) throw StateError('열린 세션이 있으면 새로 만들면 안 된다');
+    createdAmbientId = ambientId;
+    return SessionRow(
+      id: 'new',
+      isbn: isbn,
+      startedAt: DateTime.now(),
+      mood: mood,
+      dayPart: part,
+      ambientKey: ambientKey,
+      ambientId: ambientId,
+    );
   }
+
+  @override
+  Future<List<({Mood mood, bool liked})>> myRatings() async => const [];
 
   @override
   dynamic noSuchMethod(Invocation i) =>
@@ -65,6 +83,46 @@ class FakeRepo implements SessionRepository {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('begin은 고른 환경음 id를 createSession에 넘긴다', () async {
+    final repo = FakeRepo()
+      ..open = null
+      ..tracks = [
+        for (final k in [
+          'rain',
+          'fireplace',
+          'wind',
+          'cafe',
+          'birds',
+          'crickets',
+        ])
+          Track(
+            id: 'a-$k',
+            kind: 'ambient',
+            title: '환경음 $k',
+            url: 'u',
+            moods: [k],
+          ),
+      ];
+    final c = ProviderContainer(
+      overrides: [
+        sessionRepositoryProvider.overrideWithValue(repo),
+        sessionAudioProvider.overrideWithValue(
+          SessionAudio(music: SilentPlayer(), ambient: SilentPlayer()),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+
+    await c
+        .read(sessionControllerProvider.notifier)
+        .begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026)));
+
+    final title = c.read(sessionControllerProvider)?.ambientTitle;
+    expect(repo.createdAmbientId, isNotNull);
+    expect(title, '환경음 ${repo.createdAmbientId!.substring(2)}');
+  });
   test('열린 세션이 있으면 다른 책을 눌러도 새 세션을 만들지 않고 이어간다', () async {
     final repo = FakeRepo();
     final c = ProviderContainer(
@@ -79,7 +137,7 @@ void main() {
 
     await c
         .read(sessionControllerProvider.notifier)
-        .begin(const MyBook(isbn: 'B', title: 'B'));
+        .begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026)));
 
     expect(repo.calls, isEmpty);
     expect(c.read(sessionControllerProvider)?.row.id, 'open-A');
@@ -100,11 +158,47 @@ void main() {
     final n = c.read(sessionControllerProvider.notifier);
 
     await Future.wait([
-      n.restore(openRow, const MyBook(isbn: 'A', title: 'A')),
-      n.begin(const MyBook(isbn: 'B', title: 'B')),
+      n.restore(
+        openRow,
+        MyBook(isbn: 'A', title: 'A', addedAt: DateTime(2026)),
+      ),
+      n.begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026))),
     ]);
 
     expect(repo.calls, isEmpty);
     expect(c.read(sessionControllerProvider)?.row.id, 'open-A');
+  });
+
+  test('restore는 row.ambientId의 음원을 쓴다', () async {
+    Track rain(String id, String title) =>
+        Track(id: id, kind: 'ambient', title: title, url: 'u', moods: ['rain']);
+    final repo = FakeRepo()
+      ..tracks = [rain('r1', '빗소리 1'), rain('r2', '빗소리 2')];
+    final c = ProviderContainer(
+      overrides: [
+        sessionRepositoryProvider.overrideWithValue(repo),
+        sessionAudioProvider.overrideWithValue(
+          SessionAudio(music: SilentPlayer(), ambient: SilentPlayer()),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+
+    await c
+        .read(sessionControllerProvider.notifier)
+        .restore(
+          SessionRow(
+            id: 'open-A',
+            isbn: 'A',
+            startedAt: DateTime.now(),
+            mood: Mood.calm,
+            dayPart: DayPart.night,
+            ambientKey: 'rain',
+            ambientId: 'r2',
+          ),
+          MyBook(isbn: 'A', title: 'A', addedAt: DateTime(2026)),
+        );
+
+    expect(c.read(sessionControllerProvider)?.ambientTitle, '빗소리 2');
   });
 }

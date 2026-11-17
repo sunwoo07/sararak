@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/book_cover.dart';
+import '../../core/widgets/lp_disc.dart';
+import '../../core/widgets/reason_icons.dart';
+import '../../core/widgets/yes24_credit.dart';
 import '../library/book_repository.dart';
-import 'lp_disc.dart';
 import 'session_clock.dart';
 import 'session_controller.dart';
 
@@ -74,11 +77,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       now: DateTime.now(),
     );
     final spinning = s.track != null && s.musicOn && !s.paused;
-    final reasons = [
-      s.book.genre?.icon,
-      row.weather?.icon,
-      row.dayPart.icon,
-    ].nonNulls;
 
     return PopScope(
       canPop: false,
@@ -107,7 +105,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                             size: 96,
                           ),
                         ),
-                      _Cover(url: s.book.coverUrl),
+                      BookCover(url: s.book.coverUrl),
                     ],
                   ),
                 ),
@@ -115,13 +113,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 Text(s.book.title, style: theme.textTheme.titleMedium),
                 if (s.book.author != null)
                   Text(s.book.author!, style: theme.textTheme.bodySmall),
-                // YES24 Open API 이용 조건: 출처 표기
-                Text(
-                  '도서 정보 예스24',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.outline,
-                  ),
-                ),
+                const Yes24Credit(),
                 const SizedBox(height: 28),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -152,7 +144,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _ReasonChip(icons: reasons.toList()),
+                                ReasonIcons(
+                                  genre: s.book.genre,
+                                  weather: row.weather,
+                                  dayPart: row.dayPart,
+                                ),
                                 const SizedBox(height: 8),
                                 Text(
                                   s.track?.title ?? '',
@@ -205,55 +201,4 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 String _hms(Duration d) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-}
-
-class _Cover extends StatelessWidget {
-  const _Cover({required this.url});
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final placeholder = ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Icon(Icons.menu_book, size: 48),
-    );
-    return Material(
-      elevation: 6,
-      borderRadius: BorderRadius.circular(6),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: 130,
-        height: 186,
-        child: url == null
-            ? placeholder
-            : Image.network(
-                url!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
-              ),
-      ),
-    );
-  }
-}
-
-/// 선곡 이유: 장르, 날씨, 시간대 아이콘만
-class _ReasonChip extends StatelessWidget {
-  const _ReasonChip({required this.icons});
-  final List<IconData> icons;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [for (final i in icons) Icon(i, size: 16)],
-      ),
-    );
-  }
 }
