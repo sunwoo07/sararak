@@ -72,11 +72,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
     child: Scaffold(
       appBar: AppBar(
         title: const Text('서재'),
-        bottom: const TabBar(
-          tabs: [
-            Tab(text: '읽는 중'),
-            Tab(text: '완독'),
-          ],
+        // 탭 막대는 높이가 고정이라 글자 배율을 1.5배까지만 키운다
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(kTextTabBarHeight),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.5,
+            child: const TabBar(
+              tabs: [
+                Tab(text: '읽는 중'),
+                Tab(text: '완독'),
+              ],
+            ),
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -148,11 +155,8 @@ class _Grid extends StatelessWidget {
                   mainAxisSpacing: 16,
                   mainAxisExtent:
                       (constraints.crossAxisExtent - 24) / 3 * 1.5 +
-                      8 + // 진행 바 6 + 줄 높이 반올림 여유 2
-                      2 *
-                          MediaQuery.textScalerOf(context)
-                              .scale(small?.fontSize ?? 12) *
-                          (small?.height ?? 1.5),
+                      8 + // 진행 바 6 + 반올림 여유 2
+                      2 * _lineHeight(context, small),
                 ),
                 itemCount: books.length,
                 itemBuilder: (context, i) {
@@ -163,9 +167,19 @@ class _Grid extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        LayoutBuilder(
-                          builder: (_, c) =>
-                              BookCover(url: b.coverUrl, width: c.maxWidth),
+                        // 글자가 계산보다 높으면 표지가 조금 줄어 넘치지 않는다
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (_, c) => Align(
+                              alignment: Alignment.topLeft,
+                              child: BookCover(
+                                url: b.coverUrl,
+                                width: c.maxWidth < c.maxHeight / 1.5
+                                    ? c.maxWidth
+                                    : c.maxHeight / 1.5,
+                              ),
+                            ),
+                          ),
                         ),
                         if (p != null)
                           Padding(
@@ -201,3 +215,10 @@ class _Grid extends StatelessWidget {
     );
   }
 }
+
+/// 글자 한 줄의 실제 높이(배율 반영). 글꼴 크기 x 줄 간격 어림은 큰 배율에서 모자란다.
+double _lineHeight(BuildContext context, TextStyle? style) => (TextPainter(
+  text: TextSpan(text: '가', style: style),
+  textScaler: MediaQuery.textScalerOf(context),
+  textDirection: TextDirection.ltr,
+)..layout()).height;

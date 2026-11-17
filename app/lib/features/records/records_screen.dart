@@ -204,10 +204,14 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                 shape: BoxShape.circle,
                 color: selected ? scheme.primaryContainer : null,
               ),
-              child: Text(
-                '${day.day}',
-                style: TextStyle(
-                  fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+              // 칸 크기가 고정이라 큰 글꼴에서는 칸에 맞게 줄인다
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${day.day}',
+                  style: TextStyle(
+                    fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                  ),
                 ),
               ),
             ),
