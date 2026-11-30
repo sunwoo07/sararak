@@ -1,16 +1,56 @@
-# 사라락 (sararak)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo_dark.svg">
+    <img src="docs/readme/logo.svg" alt="사라락" width="240">
+  </picture>
+</p>
 
-오픈소스기초설계 9조 프로젝트.
+<h3 align="center">비 오던 11월 밤, 이 책을 이 소리로 읽었다.</h3>
 
-책 장르, 날씨, 시간대에 맞는 배경음을 자동으로 재생하는 독서 동반 앱입니다.
+<p align="center">
+책을 펼치면 장르와 날씨, 시간대에 맞는 연주곡과 환경음이 흐르고<br>
+그 소리가 독서 기록과 함께 남는 앱입니다.
+</p>
 
-- 서비스 기획: [docs/PROJECT.md](docs/PROJECT.md)
-- 기술 문서: [docs/TECH.md](docs/TECH.md)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home_dark.png">
+    <img src="docs/readme/home.png" alt="홈: 이어 읽을 책과 최근 몇 주의 독서량" width="30%">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/session_dark.png">
+    <img src="docs/readme/session.png" alt="독서 세션: 표지 옆에서 도는 LP와 지금 곡" width="30%">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/records_dark.png">
+    <img src="docs/readme/records.png" alt="기록: 달력과 그날의 세션, 그때의 소리 다시 듣기" width="30%">
+  </picture>
+</p>
+
+<p align="center"><sub>오픈소스기초설계 9조</sub></p>
+
+## 어떻게 고르나
+
+곡을 고르는 시간은 아깝지만 분위기는 중요한 사람을 위해, 사라락은 세 가지를 보고 무드를 정합니다.
+
+| 보는 것 | 어디서 | 예 |
+|---|---|---|
+| 장르 | 책을 등록할 때 고른 장르 묶음 | 문학과 에세이, SF와 판타지, 시 |
+| 날씨 | 지금 위치의 날씨 (OpenWeatherMap) | 맑음, 흐림, 비, 눈 |
+| 시간대 | 기기 시계 | 아침, 낮, 저녁, 밤 |
+
+무드가 정해지면 같은 무드의 가사 없는 연주곡이 차례로 나오고, 환경음(빗소리, 카페 소음 같은) 하나가 세션 내내 깔립니다. 고른 이유는 세션 화면에 아이콘으로만 보입니다.
+
+읽기를 끝내면 읽은 시간, 페이지, 그때의 날씨와 곡이 한 장의 기록이 됩니다. 기록 탭에서 그 세션의 소리를 그대로 다시 들을 수 있습니다.
+
+더 자세한 기획은 [docs/PROJECT.md](docs/PROJECT.md), 구조와 구현 규칙은 [docs/TECH.md](docs/TECH.md), 색과 글꼴은 [docs/design/DESIGN.md](docs/design/DESIGN.md)에 있습니다.
 
 ```
-app/        Flutter 앱 (Android 우선, iOS, web은 확인용)
+app/        Flutter 앱 (Android 우선, iOS는 시뮬레이터 확인용)
 supabase/   DB 마이그레이션, Edge Functions
-docs/       기획과 기술 문서
+docs/       기획, 기술, 디자인 문서
 ```
 
 ## 개발 환경 설정
@@ -90,3 +130,8 @@ supabase db push               # supabase/migrations 적용
 supabase start                 # Docker 실행 중이어야 함
 supabase status                # 출력된 API URL, publishable key를 app/.env에 넣는다
 ```
+
+## 출처
+
+- 도서 정보: [YES24 Open API](https://www.yes24.com)
+- 음원: 연주곡과 환경음의 제목, 작가, 라이선스는 앱의 크레딧 화면에 있습니다.
