@@ -57,12 +57,32 @@ void main() {
     expect(obscured(), isFalse);
   });
 
+  testWidgets('인증 코드 화면은 자리 수를 확인하고 폼으로 돌아갈 수 있다', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: LoginScreen(verifying: 'a@example.com')),
+    );
+    expect(find.widgetWithText(TextField, '인증 코드'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '인증하기'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+
+    await t.enterText(find.widgetWithText(TextField, '인증 코드'), '123');
+    await t.tap(find.widgetWithText(FilledButton, '인증하기'));
+    await t.pump();
+    expect(find.text('메일에 적힌 $otpLength자리 숫자를 넣어 주세요.'), findsOneWidget);
+
+    await t.tap(find.text('다른 이메일로'));
+    await t.pump();
+    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.widgetWithText(TextField, '인증 코드'), findsNothing);
+  });
+
   test('서버 오류는 한국어로 바꾸고 모르는 코드도 영어를 내보내지 않는다', () {
     String m(String? code) =>
         authMessage(AuthException('English message', code: code));
     expect(m('invalid_credentials'), '이메일이나 비밀번호가 맞지 않습니다.');
     expect(m('email_not_confirmed'), contains('이메일 인증'));
     expect(m('over_email_send_rate_limit'), contains('잠시 후'));
+    expect(m('otp_expired'), contains('코드'));
     expect(m('something_new'), isNot(contains('English')));
     expect(m(null), isNot(contains('English')));
   });
