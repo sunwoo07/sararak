@@ -91,6 +91,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SararakLogo(),
                   const Spacer(),
                   IconButton(
+                    tooltip: '출처',
+                    icon: const Icon(Icons.info_outline),
+                    onPressed: () => context.push('/credits'),
+                  ),
+                  IconButton(
                     tooltip: '로그아웃',
                     icon: const Icon(Icons.logout),
                     onPressed: () => supabase.auth.signOut(),

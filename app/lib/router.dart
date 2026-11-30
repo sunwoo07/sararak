@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import 'features/auth/login_screen.dart';
+import 'features/credits/credits_screen.dart';
 import 'features/library/add_book_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/library/book_screen.dart';
@@ -28,6 +29,7 @@ final router = GoRouter(
     GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
     tabs,
     GoRoute(path: '/add', builder: (_, _) => const AddBookScreen()),
+    credits,
     // '/session/:isbn'보다 먼저 와야 'end'가 isbn으로 잡히지 않는다
     GoRoute(
       path: '/session/end',
@@ -42,6 +44,11 @@ final router = GoRouter(
       builder: (_, state) => BookScreen(isbn: state.pathParameters['isbn']!),
     ),
   ],
+);
+
+final credits = GoRoute(
+  path: '/credits',
+  builder: (_, _) => const CreditsScreen(),
 );
 
 /// 하단 탭. 서재, 홈, 기록 순이고 첫 위치 '/'가 가운데 홈을 연다
