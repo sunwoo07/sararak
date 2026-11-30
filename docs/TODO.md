@@ -20,9 +20,8 @@
 
 ## 2. 음원 채우기
 
-원격 DB 기준(2026-11-17) 연주곡 15곡(목표 70, 무드마다 7), 환경음 0개, 앨범 커버 0개. 환경음이 없어서 지금은 어떤 세션에서도 환경음이 나오지 않는다.
+원격 DB 기준(2026-11-30) 연주곡 15곡(목표 70, 무드마다 7), 환경음 6개(키마다 1개), 앨범 커버 0개.
 
-- 환경음: `docs/tracks/ambient-candidates.md`의 CC0 후보(키마다 3개, ★ 추천)를 듣고 골라 Freesound에서 받아 같은 문서 끝 순서대로 등록. 키 6개(`rain` `fireplace` `wind` `cafe` `birds` `crickets`) 모두 최소 하나.
 - 연주곡: 2곡뿐인 무드(bright, dark, dreamy, epic, focus, tense, wonder)부터 무드마다 3곡 이상. 곡 고르는 기준은 `docs/PROJECT.md` "음원".
 
 ## 3. 알려진 한계 (급하지 않음)
