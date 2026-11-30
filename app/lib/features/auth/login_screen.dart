@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../main.dart';
+import '../home/sararak_logo.dart';
 
 /// 이메일 인증 후 앱으로 돌아오는 딥링크. 대시보드 Redirect URLs에도 등록해야 한다.
 const _callback = 'app.sararak.sararak://login-callback';
@@ -30,7 +31,13 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen>
+    with SingleTickerProviderStateMixin {
+  /// 0 로그인, 1 가입. 탭을 누르거나 밀어도 같은 모드 전환을 거친다.
+  late final TabController _tabs = TabController(length: 2, vsync: this)
+    ..addListener(() {
+      if (!_tabs.indexIsChanging && (_tabs.index == 1) != _signUp) _setMode();
+    });
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _signUp = false;
@@ -43,6 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _tabs.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -132,14 +140,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   /// 가입을 마치면 로그인 모드로 돌아간다. 이메일은 남기고 비밀번호는 지운다.
-  void _toLogin() => setState(() {
-    _signUp = false;
-    _password.clear();
-    _passwordError = null;
-  });
+  void _toLogin() {
+    _tabs.index = 0;
+    setState(() {
+      _signUp = false;
+      _password.clear();
+      _passwordError = null;
+    });
+  }
 
-  void _toggleMode() => setState(() {
-    _signUp = !_signUp;
+  void _setMode() => setState(() {
+    _signUp = _tabs.index == 1;
     _emailError = _passwordError = null;
     _sentTo = null;
   });
@@ -154,10 +165,49 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              const SizedBox(height: 48),
-              Text('사라락', style: text.headlineLarge),
-              const SizedBox(height: 8),
-              Text(_signUp ? '새 계정 만들기' : '로그인', style: text.titleMedium),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: SararakLogo(),
+              ),
+              const SizedBox(height: 32),
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.5,
+                child: TabBar(
+                  controller: _tabs,
+                  enableFeedback: false,
+                  tabs: const [
+                    Tab(text: '로그인'),
+                    Tab(text: '가입'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topLeft,
+                  children: [...previous, ?current],
+                ),
+                child: Column(
+                  key: ValueKey(_signUp),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _KeepAll(
+                      _signUp ? '처음 오셨군요' : '다시 만나서 반가워요',
+                      style: text.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    _KeepAll(
+                      _signUp
+                          ? '계정을 만들고 메일의 링크를 누르면 바로 시작해요.'
+                          : '읽던 책과 그때의 소리가 그대로 기다리고 있어요.',
+                      style: text.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 24),
               if (sentTo != null) ...[
                 Card(
@@ -233,11 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : _submit,
-                child: Text(_signUp ? '가입하기' : '로그인'),
-              ),
-              TextButton(
-                onPressed: _busy ? null : _toggleMode,
-                child: Text(_signUp ? '이미 계정이 있어요' : '처음이에요, 가입할게요'),
+                child: Text(_signUp ? '계정 만들기' : '로그인'),
               ),
             ],
           ),
@@ -245,4 +291,22 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+/// 한국어를 글자가 아니라 띄어쓰기 단위로 줄바꿈한다(큰 글꼴에서 "오셨군 / 요"를 막는다).
+class _KeepAll extends StatelessWidget {
+  const _KeepAll(this.text, {this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: text,
+    excludeSemantics: true,
+    child: Wrap(
+      children: [for (final w in text.split(' ')) Text('$w ', style: style)],
+    ),
+  );
 }

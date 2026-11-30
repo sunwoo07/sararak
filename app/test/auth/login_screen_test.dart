@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 void main() {
   testWidgets('로그인 화면은 이메일 폼만 있고 소셜 버튼이 없다', (t) async {
+    final semantics = t.ensureSemantics();
     await t.pumpWidget(const MaterialApp(home: LoginScreen()));
 
     expect(find.widgetWithText(TextField, '이메일'), findsOneWidget);
@@ -12,26 +13,29 @@ void main() {
     expect(find.widgetWithText(FilledButton, '로그인'), findsOneWidget);
     expect(find.byType(OutlinedButton), findsNothing);
 
-    await t.tap(find.text('처음이에요, 가입할게요'));
+    await t.tap(find.widgetWithText(Tab, '가입'));
+    await t.pumpAndSettle();
     await t.pump();
-    expect(find.text('새 계정 만들기'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, '가입하기'), findsOneWidget);
+    expect(find.bySemanticsLabel('처음 오셨군요'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '계정 만들기'), findsOneWidget);
     expect(find.text('6자 이상'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('빈 칸과 잘못된 형식은 서버에 보내기 전에 막는다', (t) async {
     await t.pumpWidget(const MaterialApp(home: LoginScreen()));
-    await t.tap(find.text('처음이에요, 가입할게요'));
+    await t.tap(find.widgetWithText(Tab, '가입'));
+    await t.pumpAndSettle();
     await t.pump();
 
-    await t.tap(find.widgetWithText(FilledButton, '가입하기'));
+    await t.tap(find.widgetWithText(FilledButton, '계정 만들기'));
     await t.pump();
     expect(find.text('이메일을 입력해 주세요.'), findsOneWidget);
     expect(find.text('비밀번호를 입력해 주세요.'), findsOneWidget);
 
     await t.enterText(find.widgetWithText(TextField, '이메일'), 'abc');
     await t.enterText(find.widgetWithText(TextField, '비밀번호'), '12');
-    await t.tap(find.widgetWithText(FilledButton, '가입하기'));
+    await t.tap(find.widgetWithText(FilledButton, '계정 만들기'));
     await t.pump();
     expect(find.text('이메일 형식이 맞지 않습니다.'), findsOneWidget);
     expect(find.text('6자 이상으로 정해 주세요.'), findsOneWidget);
