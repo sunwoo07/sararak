@@ -144,9 +144,9 @@ ISBN 바코드 스캔 또는 제목 검색(YES24). 책을 고르면 "어떤 분�
 ## 음원
 
 - CC0 우선, CC BY는 출처 표기 조건으로 허용, NC 금지(`TECH.md`).
-- 연주곡: Free Music Archive(CC0, CC BY만), Incompetech. 환경음: Freesound(CC0).
+- 연주곡: Free Music Archive(CC0, CC BY만), Incompetech, Scott Buckley(scottbuckley.com.au, CC BY 4.0), Musopen과 Wikimedia Commons의 퍼블릭 도메인 녹음. 환경음: Freesound(CC0).
 - 쓰지 않는 곳: YouTube 오디오 라이브러리(유튜브 영상 전용 라이선스), Pixabay(자체 라이선스), AI 생성 음악(약관 불명확).
-- 목표량: 연주곡 70곡(태그당 7곡), 환경음 10~15개. 앨범 커버가 있으면 함께 저장.
+- 목표량: 연주곡 무드마다 10곡 이상, 환경음 10~15개. 앨범 커버가 있으면 함께 저장.
 - **곡 고르기는 팀원이 맡는다.** 순서: Incompetech feel과 FMA 장르로 후보를 거르고 → librosa 수치로 명백히 안 맞는 곡을 빼고 → 사람이 듣고 태그를 확정한다.
 
 ## 구현 우선순위
