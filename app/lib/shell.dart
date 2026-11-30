@@ -59,9 +59,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _select(int i) {
-    // shortcut: riverpod 3.5.0은 대체 API(provider.exist)를 아직 공개하지 않음, 공개되면 교체
-    // ignore: deprecated_member_use
-    if (i != widget.shell.currentIndex && ref.exists(replayProvider)) {
+    if (i != widget.shell.currentIndex && ref.read(replayProvider.exists)) {
       ref.read(replayProvider.notifier).stop();
     }
     widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
