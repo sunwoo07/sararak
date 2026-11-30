@@ -78,6 +78,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.5,
             child: const TabBar(
+              enableFeedback: false,
               tabs: [
                 Tab(text: '읽는 중'),
                 Tab(text: '완독'),
