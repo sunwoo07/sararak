@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../main.dart';
 
-/// OAuth와 이메일 인증 후 앱으로 돌아오는 딥링크. 대시보드 Redirect URLs에도 등록해야 한다.
+/// 이메일 인증 후 앱으로 돌아오는 딥링크. 대시보드 Redirect URLs에도 등록해야 한다.
 const _callback = 'app.sararak.sararak://login-callback';
 String? get _redirect => kIsWeb ? null : _callback;
 
@@ -62,16 +62,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (res.session == null) _show('인증 메일을 보냈습니다. 메일의 링크를 눌러 주세요.');
   });
 
-  Future<void> _social(OAuthProvider provider) => _run(() async {
-    await supabase.auth.signInWithOAuth(
-      provider,
-      redirectTo: _redirect,
-      authScreenLaunchMode: kIsWeb
-          ? LaunchMode.platformDefault
-          : LaunchMode.externalApplication,
-    );
-  });
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -82,22 +72,6 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 48),
             Text('사라락', style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: 32),
-            OutlinedButton(
-              onPressed: _busy ? null : () => _social(OAuthProvider.google),
-              child: const Text('Google로 계속하기'),
-            ),
-            OutlinedButton(
-              onPressed: _busy ? null : () => _social(OAuthProvider.kakao),
-              child: const Text('카카오로 계속하기'),
-            ),
-            OutlinedButton(
-              // Supabase 기본 제공이 아니라 대시보드에 custom provider로 등록
-              onPressed: _busy
-                  ? null
-                  : () => _social(OAuthProvider('custom:naver')),
-              child: const Text('네이버로 계속하기'),
-            ),
-            const Divider(height: 48),
             TextField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
