@@ -8,6 +8,21 @@ import '../../main.dart';
 const _callback = 'app.sararak.sararak://login-callback';
 String? get _redirect => kIsWeb ? null : _callback;
 
+/// 서버의 비밀번호 최소 길이(대시보드 Authentication 설정)와 맞춘다.
+const minPasswordLength = 6;
+
+/// 서버 오류 코드를 사용자에게 보일 문장으로. 서버 메시지는 영어라 그대로 쓰지 않는다.
+String authMessage(AuthException e) => switch (e.code) {
+  'invalid_credentials' => '이메일이나 비밀번호가 맞지 않습니다.',
+  'email_not_confirmed' => '아직 이메일 인증을 하지 않았습니다. 메일함을 확인해 주세요.',
+  'user_already_exists' => '이미 가입된 이메일입니다. 로그인해 주세요.',
+  'weak_password' => '비밀번호는 $minPasswordLength자 이상으로 정해 주세요.',
+  'validation_failed' || 'email_address_invalid' => '이메일 주소를 다시 확인해 주세요.',
+  'over_email_send_rate_limit' ||
+  'over_request_rate_limit' => '요청이 많습니다. 잠시 후 다시 시도해 주세요.',
+  _ => '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+};
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -20,6 +35,11 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _signUp = false;
   bool _busy = false;
+  bool _showPassword = false;
+  String? _emailError, _passwordError;
+
+  /// 인증 메일을 보낸 주소. 있으면 안내와 다시 보내기를 보여준다.
+  String? _sentTo;
 
   @override
   void dispose() {
@@ -28,12 +48,62 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  void _show(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  /// 서버에 보내기 전에 빈 칸과 형식을 확인한다. 통과하면 true.
+  bool _validate() {
+    final email = _email.text.trim();
+    final password = _password.text;
+    setState(() {
+      _emailError = email.isEmpty
+          ? '이메일을 입력해 주세요.'
+          : RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)
+          ? null
+          : '이메일 형식이 맞지 않습니다.';
+      _passwordError = password.isEmpty
+          ? '비밀번호를 입력해 주세요.'
+          : _signUp && password.length < minPasswordLength
+          ? '$minPasswordLength자 이상으로 정해 주세요.'
+          : null;
+    });
+    return _emailError == null && _passwordError == null;
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !_validate()) return;
+    final email = _email.text.trim();
+    final password = _password.text;
     setState(() => _busy = true);
     try {
-      await action();
+      if (!_signUp) {
+        await supabase.auth.signInWithPassword(
+          email: email,
+          password: password,
+        );
+        return;
+      }
+      final res = await supabase.auth.signUp(
+        email: email,
+        password: password,
+        emailRedirectTo: _redirect,
+      );
+      if (res.session != null) return; // 이메일 인증이 꺼져 있으면 바로 로그인된다
+      // 이미 가입된 주소면 서버가 오류 대신 빈 identities를 돌려준다(가입 여부 노출 방지)
+      if (res.user?.identities?.isEmpty ?? false) {
+        _toLogin();
+        _show('이미 가입된 이메일입니다. 로그인해 주세요.');
+        return;
+      }
+      _toLogin();
+      setState(() => _sentTo = email);
     } on AuthException catch (e) {
-      _show(e.message);
+      if (e.code == 'email_not_confirmed') setState(() => _sentTo = email);
+      _show(authMessage(e));
     } catch (_) {
       _show('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
@@ -41,64 +111,136 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _show(String msg) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  Future<void> _resend() async {
+    final email = _sentTo;
+    if (_busy || email == null) return;
+    setState(() => _busy = true);
+    try {
+      await supabase.auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: _redirect,
+      );
+      _show('인증 메일을 다시 보냈습니다.');
+    } on AuthException catch (e) {
+      _show(authMessage(e));
+    } catch (_) {
+      _show('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
-  Future<void> _submitEmail() => _run(() async {
-    final email = _email.text.trim();
-    final password = _password.text;
-    if (!_signUp) {
-      await supabase.auth.signInWithPassword(email: email, password: password);
-      return;
-    }
-    final res = await supabase.auth.signUp(
-      email: email,
-      password: password,
-      emailRedirectTo: _redirect,
-    );
-    // 이메일 인증을 켜 두면 세션 없이 돌아온다
-    if (res.session == null) _show('인증 메일을 보냈습니다. 메일의 링크를 눌러 주세요.');
+  /// 가입을 마치면 로그인 모드로 돌아간다. 이메일은 남기고 비밀번호는 지운다.
+  void _toLogin() => setState(() {
+    _signUp = false;
+    _password.clear();
+    _passwordError = null;
+  });
+
+  void _toggleMode() => setState(() {
+    _signUp = !_signUp;
+    _emailError = _passwordError = null;
+    _sentTo = null;
   });
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final sentTo = _sentTo;
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const SizedBox(height: 48),
-            Text('사라락', style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 32),
-            TextField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(labelText: '이메일'),
-            ),
-            TextField(
-              controller: _password,
-              obscureText: true,
-              autofillHints: [
-                _signUp ? AutofillHints.newPassword : AutofillHints.password,
+        child: AutofillGroup(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              const SizedBox(height: 48),
+              Text('사라락', style: text.headlineLarge),
+              const SizedBox(height: 8),
+              Text(_signUp ? '새 계정 만들기' : '로그인', style: text.titleMedium),
+              const SizedBox(height: 24),
+              if (sentTo != null) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$sentTo 으로 인증 메일을 보냈습니다.'),
+                        const SizedBox(height: 4),
+                        Text(
+                          '메일의 링크를 이 휴대폰에서 누르면 바로 로그인됩니다. 메일이 안 보이면 스팸함도 확인해 주세요.',
+                          style: text.bodySmall,
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy ? null : _resend,
+                            child: const Text('메일 다시 보내기'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
               ],
-              decoration: const InputDecoration(labelText: '비밀번호'),
-              onSubmitted: (_) => _busy ? null : _submitEmail(),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _submitEmail,
-              child: Text(_signUp ? '이메일로 가입' : '이메일로 로그인'),
-            ),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() => _signUp = !_signUp),
-              child: Text(_signUp ? '이미 계정이 있어요' : '이메일로 가입하기'),
-            ),
-          ],
+              TextField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.email],
+                onChanged: (_) {
+                  if (_emailError != null) setState(() => _emailError = null);
+                },
+                decoration: InputDecoration(
+                  labelText: '이메일',
+                  errorText: _emailError,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _password,
+                obscureText: !_showPassword,
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: [
+                  _signUp ? AutofillHints.newPassword : AutofillHints.password,
+                ],
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                },
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: '비밀번호',
+                  helperText: _signUp ? '$minPasswordLength자 이상' : null,
+                  errorText: _passwordError,
+                  suffixIcon: IconButton(
+                    tooltip: _showPassword ? '비밀번호 숨기기' : '비밀번호 보기',
+                    icon: Icon(
+                      _showPassword ? Icons.visibility_off : Icons.visibility,
+                    ),
+                    onPressed: () =>
+                        setState(() => _showPassword = !_showPassword),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: Text(_signUp ? '가입하기' : '로그인'),
+              ),
+              TextButton(
+                onPressed: _busy ? null : _toggleMode,
+                child: Text(_signUp ? '이미 계정이 있어요' : '처음이에요, 가입할게요'),
+              ),
+            ],
+          ),
         ),
       ),
     );

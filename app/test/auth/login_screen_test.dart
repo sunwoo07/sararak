@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sararak/features/auth/login_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 void main() {
   testWidgets('로그인 화면은 이메일 폼만 있고 소셜 버튼이 없다', (t) async {
@@ -8,13 +9,57 @@ void main() {
 
     expect(find.widgetWithText(TextField, '이메일'), findsOneWidget);
     expect(find.widgetWithText(TextField, '비밀번호'), findsOneWidget);
-    expect(find.text('이메일로 로그인'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '로그인'), findsOneWidget);
     expect(find.byType(OutlinedButton), findsNothing);
-    expect(find.byType(Divider), findsNothing);
-    expect(find.textContaining('계속하기'), findsNothing);
 
-    await t.tap(find.text('이메일로 가입하기'));
+    await t.tap(find.text('처음이에요, 가입할게요'));
     await t.pump();
-    expect(find.text('이메일로 가입'), findsOneWidget);
+    expect(find.text('새 계정 만들기'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '가입하기'), findsOneWidget);
+    expect(find.text('6자 이상'), findsOneWidget);
+  });
+
+  testWidgets('빈 칸과 잘못된 형식은 서버에 보내기 전에 막는다', (t) async {
+    await t.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await t.tap(find.text('처음이에요, 가입할게요'));
+    await t.pump();
+
+    await t.tap(find.widgetWithText(FilledButton, '가입하기'));
+    await t.pump();
+    expect(find.text('이메일을 입력해 주세요.'), findsOneWidget);
+    expect(find.text('비밀번호를 입력해 주세요.'), findsOneWidget);
+
+    await t.enterText(find.widgetWithText(TextField, '이메일'), 'abc');
+    await t.enterText(find.widgetWithText(TextField, '비밀번호'), '12');
+    await t.tap(find.widgetWithText(FilledButton, '가입하기'));
+    await t.pump();
+    expect(find.text('이메일 형식이 맞지 않습니다.'), findsOneWidget);
+    expect(find.text('6자 이상으로 정해 주세요.'), findsOneWidget);
+  });
+
+  testWidgets('비밀번호 보기 버튼으로 가림을 바꾼다', (t) async {
+    await t.pumpWidget(const MaterialApp(home: LoginScreen()));
+    bool obscured() => t
+        .widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextField, '비밀번호'),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .obscureText;
+    expect(obscured(), isTrue);
+    await t.tap(find.byTooltip('비밀번호 보기'));
+    await t.pump();
+    expect(obscured(), isFalse);
+  });
+
+  test('서버 오류는 한국어로 바꾸고 모르는 코드도 영어를 내보내지 않는다', () {
+    String m(String? code) =>
+        authMessage(AuthException('English message', code: code));
+    expect(m('invalid_credentials'), '이메일이나 비밀번호가 맞지 않습니다.');
+    expect(m('email_not_confirmed'), contains('이메일 인증'));
+    expect(m('over_email_send_rate_limit'), contains('잠시 후'));
+    expect(m('something_new'), isNot(contains('English')));
+    expect(m(null), isNot(contains('English')));
   });
 }
