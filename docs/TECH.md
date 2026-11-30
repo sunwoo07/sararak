@@ -5,7 +5,7 @@
 ## 명령어
 
 ```bash
-cd app && fvm flutter pub get      # Flutter는 FVM(stable)으로 실행
+cd app && fvm flutter pub get      # Flutter는 FVM(3.50.1, .fvmrc)으로 실행
 cd app && fvm flutter run          # Android 우선
 cd app && fvm flutter analyze && fvm flutter test
 supabase db push                   # 원격 프로젝트에 마이그레이션 적용 (로컬 스택은 선택)
