@@ -11,5 +11,3 @@ docs/*.docx
 
 .superpowers/
 
-# FVM Version Cache
-.fvm/
