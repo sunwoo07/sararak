@@ -64,7 +64,7 @@ final tabs = StatefulShellRoute.indexedStack(
   ],
 );
 
-/// 로그인, 로그아웃, OAuth 딥링크 복귀 시 redirect를 다시 평가한다.
+/// 로그인, 로그아웃, 이메일 인증 딥링크 복귀 시 redirect를 다시 평가한다.
 class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh() {
     _sub = supabase.auth.onAuthStateChange.listen(
