@@ -140,7 +140,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              if (s.hasMusic)
+              if (s.hasMusic || s.ambientTitle != null)
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -169,14 +169,24 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          key: const Key('toggle-music'),
-                          tooltip: s.musicOn ? '음악 끄기' : '음악 켜기',
-                          icon: Icon(
-                            s.musicOn ? Icons.music_note : Icons.music_off,
+                        if (s.ambientTitle != null)
+                          IconButton(
+                            key: const Key('toggle-ambient'),
+                            tooltip: s.ambientOn ? '환경음 끄기' : '환경음 켜기',
+                            icon: Icon(
+                              s.ambientOn ? Icons.waves : Icons.volume_off,
+                            ),
+                            onPressed: c.toggleAmbient,
                           ),
-                          onPressed: c.toggleMusic,
-                        ),
+                        if (s.hasMusic)
+                          IconButton(
+                            key: const Key('toggle-music'),
+                            tooltip: s.musicOn ? '음악 끄기' : '음악 켜기',
+                            icon: Icon(
+                              s.musicOn ? Icons.music_note : Icons.music_off,
+                            ),
+                            onPressed: c.toggleMusic,
+                          ),
                       ],
                     ),
                   ),

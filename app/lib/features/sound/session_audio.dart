@@ -89,7 +89,7 @@ class SessionAudio extends BaseAudioHandler {
 
   List<Track> _list = const [];
   int _i = 0;
-  bool _musicOn = true, _paused = false, _hasAmbient = false;
+  bool _musicOn = true, _ambientOn = true, _paused = false, _hasAmbient = false;
 
   Stream<Track?> get currentTrack => _current.stream;
   Stream<bool> get musicPlaying => _musicPlaying.stream;
@@ -104,7 +104,7 @@ class SessionAudio extends BaseAudioHandler {
         await _ambient.setUrl(ambient.url);
         await _ambient.setLoopMode(LoopMode.one);
         await _ambient.setVolume(0.35);
-        await _ambient.play();
+        if (_ambientOn) await _ambient.play();
       } catch (_) {
         _hasAmbient = false; // 환경음 없이 계속
       }
@@ -166,6 +166,13 @@ class SessionAudio extends BaseAudioHandler {
     await _syncMusic();
   }
 
+  /// 환경음만 켜고 끈다. 세션 시간과 음악은 그대로.
+  Future<void> setAmbientOn(bool on) async {
+    _ambientOn = on;
+    if (!_hasAmbient) return;
+    on && !_paused ? await _ambient.play() : await _ambient.pause();
+  }
+
   /// 세션 일시정지: 음악과 환경음 모두
   Future<void> pauseAll() async {
     _paused = true;
@@ -173,10 +180,10 @@ class SessionAudio extends BaseAudioHandler {
     await _syncMusic();
   }
 
-  /// 음악만 꺼둔 상태였다면 음악은 꺼진 채로 둔다
+  /// 음악이나 환경음을 꺼둔 상태였다면 꺼진 채로 둔다
   Future<void> resumeAll() async {
     _paused = false;
-    if (_hasAmbient) await _ambient.play();
+    if (_hasAmbient && _ambientOn) await _ambient.play();
     await _syncMusic();
   }
 
