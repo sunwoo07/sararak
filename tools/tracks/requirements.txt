@@ -1,1 +1,1 @@
-librosa>=0.10
+librosa>=0.10,<1  # 1.0.1은 beat_track에서 numba 세그폴트(2026-11-30)
