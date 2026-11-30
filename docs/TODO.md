@@ -24,13 +24,7 @@
 
 - 연주곡: 2곡뿐인 무드(bright, dark, dreamy, epic, focus, tense, wonder)부터 무드마다 3곡 이상. 곡 고르는 기준은 `docs/PROJECT.md` "음원".
 
-## 3. 알려진 한계 (급하지 않음)
-
-- 하단 탭(NavigationBar)과 서재 상단 탭(TabBar)은 테마로 Android 기본 클릭음을 끌 수 없어, 시스템 터치음을 켠 기기에서 효과음과 겹칠 수 있다. 실기기에서 듣고 정한다.
-- `app/lib/shell.dart`의 `ref.exists`는 폐기 경고를 무시해 둔 상태. riverpod이 `provider.exist`를 공개하면 바꾼다.
-- Orca가 남긴 잠긴 워크트리 `/Users/sunwoo/orca/workspaces/.orca-preparing/…`(예전 main). Orca에서 안 보이면 `git worktree remove --force`.
-
-## 4. 소셜 로그인 provider 등록
+## 3. 소셜 로그인 provider 등록
 
 앱 코드는 준비되어 있다(`app/lib/features/auth/login_screen.dart`). 대시보드에 키를 넣으면 동작한다.
 
