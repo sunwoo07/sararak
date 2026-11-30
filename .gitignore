@@ -10,3 +10,6 @@ docs/*.pdf
 docs/*.docx
 
 .superpowers/
+
+# FVM Version Cache
+.fvm/

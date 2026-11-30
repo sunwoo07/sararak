@@ -15,14 +15,14 @@ docs/       기획과 기술 문서
 
 ## 개발 환경 설정
 
-다른 머신에서 사라락을 빌드하고 실행하기 위한 환경 정리. (기준: 2026-11-03, macOS arm64)
+다른 머신에서 사라락을 빌드하고 실행하기 위한 환경 정리. (기준: 2026-12-01, macOS arm64)
 
 ### 필요 도구와 검증된 버전
 
 | 도구 | 버전 | 용도 |
 |---|---|---|
-| FVM | 4.3.2 | Flutter 버전 관리 (`.fvmrc` → `stable`) |
-| Flutter / Dart | 3.47.9 (stable) / 3.13.7 | 앱. `pubspec.yaml`은 Dart `^3.13.7` 요구 |
+| FVM | 4.3.2 | Flutter 버전 관리 (`.fvmrc` → `3.50.1`) |
+| Flutter / Dart | 3.50.1 (stable) / 3.14.0 | 앱. `pubspec.yaml`은 Dart `^3.13.7` 요구 |
 | JDK | 21 | Android 빌드 |
 | Android SDK | 36.1.0 | compile/min SDK는 Flutter 기본값 사용 |
 | Xcode / CocoaPods | 27.2 / 1.17.0 | iOS 시뮬레이터 확인용 (macOS만) |
@@ -30,7 +30,7 @@ docs/       기획과 기술 문서
 | Docker | 29.x | (선택) 로컬 Supabase 스택용 |
 | Python | 3.13 | librosa 음원 분석 스크립트 |
 
-`.fvmrc`가 `stable`을 가리키므로 시점에 따라 Flutter 버전이 달라질 수 있다. 빌드가 깨지면 `fvm use 3.47.9`로 고정해서 확인한다.
+Flutter 버전은 `.fvmrc`에 3.50.1로 고정한다. `fvm install`이 그 버전을 받는다. 올릴 때는 `fvm use <버전>` 후 analyze, test, 릴리스 빌드를 확인하고 `.fvmrc`와 이 표를 함께 고친다.
 
 ### 설치 순서
 
