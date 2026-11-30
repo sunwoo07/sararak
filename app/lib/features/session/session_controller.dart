@@ -26,6 +26,7 @@ class SessionState {
     this.track,
     this.ambientTitle,
     this.musicOn = true,
+    this.ambientOn = true,
     this.hasMusic = true,
   });
 
@@ -33,13 +34,14 @@ class SessionState {
   final MyBook book;
   final Track? track;
   final String? ambientTitle;
-  final bool musicOn, hasMusic;
+  final bool musicOn, ambientOn, hasMusic;
   bool get paused => row.pausedAt != null;
 
   SessionState copyWith({
     SessionRow? row,
     Track? track,
     bool? musicOn,
+    bool? ambientOn,
     bool clearTrack = false,
   }) => SessionState(
     row: row ?? this.row,
@@ -47,6 +49,7 @@ class SessionState {
     track: clearTrack ? null : track ?? this.track,
     ambientTitle: ambientTitle,
     musicOn: musicOn ?? this.musicOn,
+    ambientOn: ambientOn ?? this.ambientOn,
     hasMusic: hasMusic,
   );
 }
@@ -183,6 +186,13 @@ class SessionController extends Notifier<SessionState?> {
     if (s == null) return;
     state = s.copyWith(musicOn: !s.musicOn);
     await _audio.setMusicOn(!s.musicOn);
+  }
+
+  Future<void> toggleAmbient() async {
+    final s = state;
+    if (s == null) return;
+    state = s.copyWith(ambientOn: !s.ambientOn);
+    await _audio.setAmbientOn(!s.ambientOn);
   }
 
   /// 끝내기 화면에 넘길 값. 멈춘 상태면 멈춘 시각에 끝난 것으로 본다.

@@ -19,6 +19,8 @@ class FakeController extends SessionController {
   Future<void> togglePause() async => calls.add('togglePause');
   @override
   Future<void> toggleMusic() async => calls.add('toggleMusic');
+  @override
+  Future<void> toggleAmbient() async => calls.add('toggleAmbient');
 }
 
 const _track = Track(
@@ -90,17 +92,19 @@ void main() {
     expect(find.byTooltip('홈으로'), findsOneWidget);
   });
 
-  testWidgets('곡이 없으면 LP와 재생 카드가 없다', (tester) async {
+  testWidgets('곡이 없으면 LP와 음악 버튼이 없고 환경음 버튼은 있다', (tester) async {
     await pumpSession(tester, track: null, noMusic: true);
     expect(find.byType(LpDisc), findsNothing);
     expect(find.byKey(const Key('toggle-music')), findsNothing);
+    expect(find.byKey(const Key('toggle-ambient')), findsOneWidget);
   });
 
   testWidgets('세션 일시정지와 음악 끄기는 각자 컨트롤러를 부른다', (tester) async {
     final c = await pumpSession(tester);
     await tester.tap(find.byKey(const Key('pause-session')));
     await tester.tap(find.byKey(const Key('toggle-music')));
-    expect(c.calls, ['togglePause', 'toggleMusic']);
+    await tester.tap(find.byKey(const Key('toggle-ambient')));
+    expect(c.calls, ['togglePause', 'toggleMusic', 'toggleAmbient']);
   });
 
   testWidgets('읽은 시간을 보여준다', (tester) async {

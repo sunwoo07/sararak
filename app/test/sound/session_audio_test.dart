@@ -46,6 +46,20 @@ void main() {
     expect(ambient.playing, isTrue);
   });
 
+  test('환경음만 끄면 resumeAll 뒤에도 꺼져 있고 음악은 계속', () async {
+    final music = FakePlayer(), ambient = FakePlayer();
+    final audio = SessionAudio(music: music, ambient: ambient);
+    await audio.start([track('1', 'u1')], track('a', 'ua'));
+    await audio.setAmbientOn(false);
+    expect(ambient.playing, isFalse);
+    expect(music.playing, isTrue);
+    await audio.pauseAll();
+    await audio.resumeAll();
+    expect(ambient.playing, isFalse);
+    await audio.setAmbientOn(true);
+    expect(ambient.playing, isTrue);
+  });
+
   test('환경음은 반복, 볼륨 0.35', () async {
     final ambient = FakePlayer();
     await SessionAudio(
