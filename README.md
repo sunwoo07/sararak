@@ -30,7 +30,7 @@ docs/       기획과 기술 문서
 | Docker | 29.x | (선택) 로컬 Supabase 스택용 |
 | Python | 3.13 | librosa 음원 분석 스크립트 |
 
-Flutter 버전은 `.fvmrc`에 3.50.1로 고정한다. `fvm install`이 그 버전을 받는다. 올릴 때는 `fvm use <버전>` 후 analyze, test, 릴리스 빌드를 확인하고 `.fvmrc`와 이 표를 함께 고친다.
+Flutter 버전은 `app/.fvmrc`에 3.50.1로 고정한다. `fvm install`이 그 버전을 받는다. 올릴 때는 `fvm use <버전>` 후 analyze, test, 릴리스 빌드를 확인하고 `.fvmrc`와 이 표를 함께 고친다.
 
 ### 설치 순서
 
