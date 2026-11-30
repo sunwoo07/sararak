@@ -4,10 +4,13 @@
 
 ## 1. 음원 채우기
 
-원격 DB 기준(2026-11-30) 연주곡 37곡(무드마다 5곡, 목표 70, 무드마다 7), 환경음 6개(키마다 1개), 앨범 커버 0개.
+원격 DB 기준(2026-12-01) 연주곡 84곡(무드마다 10~17곡, 2분 미만 3곡은 moods를 비워 선곡에서 뺌), 환경음 6개(키마다 1개), 앨범 커버 19곡. 새로 넣은 50곡 중 Scott Buckley가 17곡이다.
 
-- 청취 확인: 2026-11-30에 추가한 환경음 6개와 연주곡 22곡은 설명과 수치로만 골랐다. 사람이 듣고 확정한다. 환경음은 wind 64초쯤 돌풍, birds의 큰 새소리, cafe의 말소리를 특히 본다.
-- 연주곡: 무드마다 2곡씩 더해 7곡까지. 곡 고르는 기준은 `docs/PROJECT.md` "음원". 기존 Heartwarming(72초), Investigations(93초), Peaceful Desolation(91초)은 2분 기준에 못 미쳐 바꿀 곡을 찾는다.
+- 청취 확인: 2026-11-30에 추가한 환경음 6개와 연주곡 22곡, 2026-12-01에 추가한 연주곡 50곡은 설명과 수치로만 골랐다. 사람이 듣고 확정한다. 환경음은 wind 64초쯤 돌풍, birds의 큰 새소리, cafe의 말소리를 본다. 연주곡은 아래를 특히 본다.
+  - Maarten Schellekens "Autumn Leaves": 재즈 스탠더드(Kosma) 편곡이면 저작권 문제로 뺀다.
+  - 목소리: Lee Rosevere 3곡(FMA Instrumental 표시가 No), Loyalty Freak "Go to the Picnic".
+  - 커지는 구간: Grieg Morning Mood 20초, Chopin Nocturne Op 15 No 3 3:28, What Remains 1:47, Ethereal 3:36.
+  - 음량: HoliznaCC0 2곡은 크고 Chopin 3곡(archive.org 개인 업로드, 약 140k)은 작다. Komiku 칩튠 톤이 독서에 맞는지.
 
 ## 2. 실기기 확인 (맨 나중)
 
