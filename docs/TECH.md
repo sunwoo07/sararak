@@ -85,10 +85,11 @@ lib/
 - 도서 정보가 보이는 화면에 예스24 출처를 표기하고 상품 상세(`books.link`)로 연결한다.
 - 사용자가 등록한 책만 `books`에 저장한다(서비스 범위 캐싱은 허용, 전체 수집과 재배포는 금지).
 - 한도: 하루 20,000회, 초당 10회. 알라딘 OpenAPI는 2026-10-30 종료되어 쓰지 않는다.
+- 사용자별 한도: 검색과 ISBN 조회를 합쳐 하루(한국 날짜) 300회, 넘으면 429. `book_quota` 테이블과 `bump_book_quota` 함수로 센다(`book/quota.ts`).
 
 ## 화면 확인
 
-앱을 바꾼 작업은 `fvm flutter analyze && fvm flutter test`에 더해 시뮬레이터에서 바뀐 화면을 직접 눌러 보고 끝낸다.
+앱을 바꾼 작업은 `fvm flutter analyze && fvm flutter test`에 더해 iOS 시뮬레이터(Device Hub)와 Android 에뮬레이터(AVD `sararak`) 양쪽에서 바뀐 화면을 직접 눌러 보고 끝낸다. 소리, 백그라운드 재생, 미디어 알림처럼 iOS 시뮬레이터에서 볼 수 없는 것은 Android에서 확인한다.
 
 - 실행: `xcrun simctl list devices booted`로 켜진 기기를 찾고, `cd app && fvm flutter run -d <udid> --dart-define-from-file=.env`를 백그라운드로 띄워 로그를 파일로 남긴다. 기기가 꺼져 있으면 `xcrun simctl boot <udid>`.
 - 조작: 시뮬레이터 화면은 Xcode의 Device Hub 앱(`com.apple.dt.Devices`) 창에 있다. `orca computer get-app-state --app com.apple.dt.Devices`로 앱 버튼이 접근성 트리에 보이고, `orca computer click --element-index`로 백그라운드에서 누른다(사용자 화면을 가져오지 않는다).
@@ -97,6 +98,7 @@ lib/
 - 넘침과 예외는 실행 로그에서 `overflowed`, `EXCEPTION`을 찾는다.
 - 시뮬레이터는 실제 계정으로 로그인되어 있다. 세션 끝내기, 책 추가와 삭제처럼 기록을 바꾸는 동작은 사용자에게 묻고 한다. 끝나면 바꾼 표시 설정(다크 모드, 글자 크기)을 되돌린다.
 - 소리, 바코드 카메라, 백그라운드 재생은 시뮬레이터로 확인할 수 없으니 보고에 남긴다.
+- Android: AVD `sararak`(Pixel 8, Android 16)을 `~/Library/Android/sdk/emulator/emulator -avd sararak -no-boot-anim`으로 띄우고 `flutter run -d emulator-5554`. 조작은 `adb`만으로 한다(`tools/android/ui.sh`가 dump, tap, shot, errors를 묶어 둠). 요소 좌표는 `adb shell uiautomator dump`(Semantics 라벨이 `content-desc`), 누르기 `adb shell input tap x y`, 뒤로 `input keyevent BACK`, 캡처 `adb exec-out screencap -p`. 다크 모드 `adb shell cmd uimode night yes|no`, 글자 크기 `adb shell settings put system font_scale 2.0`. 에뮬레이터에서는 소리와 백그라운드 재생, 미디어 알림도 확인할 수 있다. `pm revoke`로 권한을 바꾸면 앱 프로세스가 죽으니 `flutter run`을 다시 띄운다.
 
 ## 보안과 라이선스
 

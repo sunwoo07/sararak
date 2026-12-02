@@ -89,4 +89,4 @@
 - 앱에서는 PNG를 쓴다(1x, 2.0x, 3.0x, 높이 28dp 기준). 라이트 `logo.png`, `mark.png`, 다크 `logo_dark.png`, `mark_dark.png`. 다크는 글자가 moon, 판에 테두리가 있다.
 - 홈 머리줄: 높이 28, 너비는 비율대로(로고 약 80, 상징 약 28). `Image.asset(dark ? 'assets/brand/logo_dark.png' : 'assets/brand/logo.png', height: 28, semanticLabel: '사라락')`. 밝기는 `Theme.of(context).brightness`.
 - 둘레 여백은 상징 높이의 1/4 이상. 색을 바꾸거나 늘이거나 그림자를 넣지 않는다. 글자만 따로 쓰지 않는다.
-- PNG 다시 만들기: SVG를 sharp로 높이 28, 56, 84px로 변환(다크는 글자 stroke `#ECE5D8`, 판 stroke `#5A5246`).
+- PNG 다시 만들기: SVG를 sharp로 높이 28, 56, 84px로 변환(다크는 글자 stroke `#ECE5D8`, 판 stroke `#8F8677`, 너비 28(상징 좌표)).
