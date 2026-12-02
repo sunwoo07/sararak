@@ -1,0 +1,21 @@
+# main에서 app/pubspec.yaml의 version이 바뀌면 v<버전> 태그를 단다.
+name: tag-version
+on:
+  push:
+    branches: [main]
+    paths: [app/pubspec.yaml]
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          v="v$(sed -nE 's/^version: *([^+ ]+).*/\1/p' app/pubspec.yaml)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$v" >/dev/null; then
+            echo "$v 이미 있음"; exit 0
+          fi
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git tag -a "$v" -m "$v" && git push origin "$v"
