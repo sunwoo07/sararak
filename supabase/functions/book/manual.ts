@@ -23,3 +23,25 @@ const GENRES = ["literature", "mystery", "sf_fantasy", "poetry", "humanities", "
 export function parseGenre(g: unknown): string | null {
   return typeof g === "string" && GENRES.includes(g) ? g : null;
 }
+
+type Res = PromiseLike<{ error: unknown }>;
+type Db = {
+  from(table: string): { insert(v: Record<string, unknown>): Res; delete(): { eq(c: string, v: string): Res } };
+};
+
+/// 책 행과 내 서재(user_books)를 함께 만든다. 서재 저장이 실패하면 책 행을 지워 고아 행을 남기지 않는다.
+/// 입력이 잘못되면 null
+export async function createManual(db: Db, manual: unknown, genre: unknown, ownerId: string) {
+  const parsed = parseManual(manual);
+  const g = parseGenre(genre);
+  if (!parsed || !g) return null;
+  const row = { isbn: "manual-" + crypto.randomUUID(), ...parsed, owner_id: ownerId };
+  const { error } = await db.from("books").insert(row);
+  if (error) throw error;
+  const { error: shelf } = await db.from("user_books").insert({ user_id: ownerId, isbn: row.isbn, genre: g });
+  if (shelf) {
+    await db.from("books").delete().eq("isbn", row.isbn);
+    throw shelf;
+  }
+  return row;
+}

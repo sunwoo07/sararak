@@ -1,5 +1,5 @@
-import { assertEquals } from "jsr:@std/assert@1";
-import { parseGenre, parseManual } from "./manual.ts";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { createManual, parseGenre, parseManual } from "./manual.ts";
 
 Deno.test("parseManual: 정상", () => {
   assertEquals(parseManual({ title: " 책 ", author: " ", pages: 320 }), { title: "책", author: null, pages: 320 });
@@ -18,4 +18,27 @@ Deno.test("parseManual: 101자 저자나 문자열이 아닌 저자는 null", ()
 Deno.test("parseGenre: 7개 키만", () => {
   assertEquals(parseGenre("poetry"), "poetry");
   for (const g of ["", "Poetry", "novel", 3, null, undefined]) assertEquals(parseGenre(g), null);
+});
+
+Deno.test("createManual: 서재 저장이 실패하면 같은 isbn의 책 행을 지우고 에러를 던진다", async () => {
+  const shelfErr = new Error("user_books failed");
+  const deleted: [string, string, string][] = [];
+  let inserted = "";
+  const db = {
+    from: (table: string) => ({
+      insert: (v: Record<string, unknown>) => {
+        if (table === "books") inserted = v.isbn as string;
+        return Promise.resolve({ error: table === "user_books" ? shelfErr : null });
+      },
+      delete: () => ({
+        eq: (c: string, v: string) => {
+          deleted.push([table, c, v]);
+          return Promise.resolve({ error: null });
+        },
+      }),
+    }),
+  };
+  const err = await assertRejects(() => createManual(db, { title: "책" }, "poetry", "u1"));
+  assertEquals(err, shelfErr);
+  assertEquals(deleted, [["books", "isbn", inserted]]);
 });

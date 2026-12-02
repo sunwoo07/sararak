@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { parseDetail, parseSearch } from "./yes24.ts";
+import { cleanQuery, parseDetail, parseSearch } from "./yes24.ts";
 
 // developers.yes24.com/docs 의 응답 구조: data.items[]
 const item = {
@@ -58,4 +58,10 @@ Deno.test("저자 이름 뒤의 역할 표기(저, 역 등)를 뗀다", () => {
   assertEquals(one("キム.ヨンハ 저/吉川 なぎ 역"), "キム.ヨンハ, 吉川 なぎ");
   assertEquals(one("김영하,F. 스콧 피츠제럴드 저"), "김영하,F. 스콧 피츠제럴드");
   assertEquals(one("원신연"), "원신연");
+});
+
+Deno.test("cleanQuery: YES24가 거절하는 표식 문자를 지우고 나머지는 둔다", () => {
+  assertEquals(cleanQuery('c++ & <a>"%#?'), "c++ & a #?");
+  assertEquals(cleanQuery("  데미안  "), "데미안");
+  assertEquals(cleanQuery('<">'), "");
 });

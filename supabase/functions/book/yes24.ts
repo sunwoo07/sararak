@@ -22,6 +22,9 @@ const cleanAuthor = (a: unknown): string =>
     .join(", ");
 const isIsbn13 = (v: unknown) => typeof v === "string" && /^\d{13}$/.test(v);
 
+/// 책 제목에 쓰이지 않는 표식 문자를 공백으로 바꾼다. YES24는 `<a>"%` 같은 문자가 섞인 검색어를 400으로 거절한다.
+export const cleanQuery = (q: string): string => q.replace(/[<>"'%\\`]/g, " ").replace(/\s+/g, " ").trim();
+
 export function parseSearch(json: unknown): Hit[] {
   return items(json)
     .filter((it) => isIsbn13(it.isbn13))
