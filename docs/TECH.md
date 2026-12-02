@@ -56,7 +56,7 @@ lib/
 
 플레이어는 용도마다 따로 둔다.
 
-- **세션** (`sound/session_audio.dart`): `SessionAudio`가 `audio_service` 핸들러다. `just_audio` 플레이어 두 개를 쓴다. 음악 목록은 차례로 틀고, 다 돌면 다시 섞는다. 환경음은 하나를 음량 0.35로 반복한다. 화면이 꺼져도 재생되고, 일시정지 중에도 알림을 유지한다(`androidStopForegroundOnPause: false`). 알림 버튼과 이어폰 버튼은 `onUserToggle`을 거쳐 세션 일시정지와 같게 동작한다. 앱 오디오 세션은 `AudioSessionConfiguration.music()`이다. iOS `UIBackgroundModes`에는 `audio`를 넣고, Android에는 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` 권한을 준다.
+- **세션** (`sound/session_audio.dart`): `SessionAudio`가 `audio_service` 핸들러다. `just_audio` 플레이어 두 개를 쓴다. 음악 목록은 차례로 틀고, 다 돌면 다시 섞는다. 환경음은 하나를 음량 0.35로 반복한다. 화면이 꺼져도 재생된다. 일시정지하면 포그라운드만 풀고 알림은 남긴다(`androidStopForegroundOnPause` 기본값 true. false면 끝내도 알림이 지워지지 않는다). 알림 버튼과 이어폰 버튼은 `onUserToggle`을 거쳐 세션 일시정지와 같게 동작한다. 앱 오디오 세션은 `AudioSessionConfiguration.music()`이다. iOS `UIBackgroundModes`에는 `audio`를 넣고, Android에는 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` 권한을 준다.
 - **다시 듣기** (`sound/replay.dart`): 세션과 섞이지 않게 별도 플레이어 두 개를 쓴다. 지난 세션의 곡을 기록된 순서로 한 번씩 튼다. 세션이 시작되거나 앱이 백그라운드로 가면 멈춘다. 동시에 하나만 재생한다.
 - **탭 전환 소리** (`core/page_sound.dart`): 서재, 홈, 기록 탭을 바꿀 때 `assets/sfx/page.wav`(Freesound CC0, 출처는 `ATTRIBUTION.md`)를 낸다. 메서드 채널 `app.sararak.sararak/page_sound`로 네이티브 시스템 효과음을 부른다. iOS는 `AudioServicesPlaySystemSound`(AppDelegate)를 쓴다. just_audio는 playback 세션이라 무음 스위치를 무시하기 때문이다. Android는 sonification 속성의 `SoundPool`(MainActivity)을 쓴다. 둘 다 무음 모드를 따르고 오디오 포커스를 잡지 않아 세션 음악을 멈추지 않는다. 그 밖의 버튼은 소리가 없다(`enableFeedback: false`, Android 뷰 효과음 끔).
 

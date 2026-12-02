@@ -27,7 +27,7 @@ Future<void> main() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'app.sararak.sararak.session',
       androidNotificationChannelName: '독서 세션',
-      androidStopForegroundOnPause: false, // 일시정지 중에도 세션 알림 유지
+      // androidStopForegroundOnPause는 기본값 true로 둔다. false면 세션을 끝내도 포그라운드가 풀리지 않아 알림이 남는다.
       androidNotificationIcon: 'drawable/ic_stat_sararak',
       notificationColor: Palette.ribbon,
     ),
