@@ -120,5 +120,6 @@ lib/
 - 코드 라이선스는 MIT. 음원은 CC0를 우선 쓰고, CC BY는 출처를 표기하는 조건으로 허용한다. **NC 음원은 사용 금지.** 출처는 `ATTRIBUTION.md`에 기록한다.
 ## 릴리스 빌드
 
+- 버전을 올리면 `app/pubspec.yaml`의 `version`(빌드 번호도 1 올림)과 루트 `CHANGELOG.md` 맨 위 항목을 같은 커밋에서 고친다.
 - `cd app && fvm flutter build appbundle --release --dart-define-from-file=.env`(APK는 `build apk`).
 - Android 업로드 키는 저장소 밖에 둔다. `app/android/key.properties`(커밋 안 함)에 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 적으면 릴리스가 그 키로 서명되고, 파일이 없으면 디버그 키로 서명된다. 키 파일과 비밀번호는 키를 가진 사람이 따로 백업한다. 잃어버리면 같은 앱으로 업데이트를 낼 수 없다.
