@@ -2,19 +2,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../library/book_repository.dart';
 import 'session_controller.dart';
 
 enum _Choice { current, endAndStart }
 
 /// 책의 세션 화면을 연다. 다른 책 세션이 열려 있으면 먼저 묻는다.
-Future<void> openSession(BuildContext context, String isbn) async {
+/// [book]을 주면 세션 화면이 책을 다시 읽지 않는다.
+Future<void> openSession(
+  BuildContext context,
+  String isbn, {
+  MyBook? book,
+}) async {
   // 연타해도 세션 화면이 겹쳐 쌓이지 않게: 이미 세션 화면이 위에 있으면 무시
   final at = GoRouter.of(context).state.matchedLocation;
   if (at.startsWith('/session/')) return;
   final container = ProviderScope.containerOf(context);
   final open = container.read(sessionControllerProvider);
   if (open == null || open.book.isbn == isbn) {
-    await context.push('/session/$isbn');
+    await context.push('/session/$isbn', extra: book);
     return;
   }
   final choice = await showDialog<_Choice>(

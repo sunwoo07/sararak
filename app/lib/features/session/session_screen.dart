@@ -14,9 +14,10 @@ import 'session_controller.dart';
 
 /// 탭 없는 전체 화면. 나가려면 "읽기 끝내기".
 class SessionScreen extends ConsumerStatefulWidget {
-  const SessionScreen({super.key, required this.isbn});
+  const SessionScreen({super.key, required this.isbn, this.book});
 
   final String isbn;
+  final MyBook? book;
 
   @override
   ConsumerState<SessionScreen> createState() => _SessionScreenState();
@@ -36,7 +37,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   Future<void> _begin() async {
     setState(() => _error = null);
     try {
-      final book = await myBook(widget.isbn);
+      final book = widget.book ?? await myBook(widget.isbn);
       if (book == null) throw StateError('서재에 없는 책');
       await ref.read(sessionControllerProvider.notifier).begin(book);
     } catch (e) {

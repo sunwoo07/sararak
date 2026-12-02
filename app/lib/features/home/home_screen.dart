@@ -12,6 +12,7 @@ import '../../shell.dart';
 import '../library/book_repository.dart';
 import '../session/session_controller.dart';
 import '../session/session_repository.dart';
+import '../sound/location_weather.dart';
 import '../sound/sound_types.dart';
 import '../session/now_playing_bar.dart';
 import '../session/open_session.dart';
@@ -37,6 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with ReloadOnReturn {
   DateTime _now() => (widget.now ?? DateTime.now)();
 
   Future<_Loaded> _load() async {
+    prefetchWeather().ignore();
     final from = grassMonths(_now()).first.month;
     final (books, sessions) = await (
       (widget.loadBooks ?? myBooks)(),
@@ -56,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with ReloadOnReturn {
   // 다시 읽기는 ReloadOnReturn이 맡는다: push에서 돌아오든 go로 돌아오든 위치가 '/'로 바뀐다
   void _push(String path) => context.push(path);
 
-  void _openSession(String isbn) => openSession(context, isbn);
+  void _openSession(MyBook b) => openSession(context, b.isbn, book: b);
 
   // 앱으로 돌아오면 다시 읽는다(자정을 넘겼으면 날짜와 잔디도 바뀐다)
   late final _life = AppLifecycleListener(onResume: _reload);
@@ -185,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with ReloadOnReturn {
                           ? _AddCard(onTap: () => _push('/add'))
                           : _ContinueCard(
                               book: books.first,
-                              onStart: () => _openSession(books.first.isbn),
+                              onStart: () => _openSession(books.first),
                             ),
                       if (others.isNotEmpty) ...[
                         const SizedBox(height: 24),
@@ -202,7 +204,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with ReloadOnReturn {
                                   child: Tooltip(
                                     message: b.title,
                                     child: InkWell(
-                                      onTap: () => _openSession(b.isbn),
+                                      onTap: () => _openSession(b),
                                       child: BookCover(
                                         url: b.coverUrl,
                                         width: 64,

@@ -8,6 +8,7 @@ import 'features/auth/login_screen.dart';
 import 'features/credits/credits_screen.dart';
 import 'features/library/add_book_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/library/book_repository.dart';
 import 'features/library/book_screen.dart';
 import 'features/library/library_screen.dart';
 import 'features/records/records_screen.dart';
@@ -37,7 +38,10 @@ final router = GoRouter(
     ),
     GoRoute(
       path: '/session/:isbn',
-      builder: (_, state) => SessionScreen(isbn: state.pathParameters['isbn']!),
+      builder: (_, state) => SessionScreen(
+        isbn: state.pathParameters['isbn']!,
+        book: state.extra as MyBook?,
+      ),
     ),
     GoRoute(
       path: '/book/:isbn',

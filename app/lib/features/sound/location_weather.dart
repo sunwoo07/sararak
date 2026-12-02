@@ -5,9 +5,48 @@ import 'package:geolocator/geolocator.dart';
 import '../../main.dart';
 import 'sound_types.dart';
 
+/// 받은 날씨는 30분(서버 캐시와 같은 길이), 실패는 5분 쓴다. 받는 중이면 그 결과를 같이 기다린다.
+final _cache = WeatherCache(_uncached);
+Future<Weather?> currentWeather() => _cache.get();
+
+/// 홈에서 미리 받아 "읽기 시작"이 날씨를 기다리지 않게 한다.
+/// 권한을 아직 받지 않았으면 묻지 않는다(권한 창은 읽기 시작 때).
+Future<void> prefetchWeather() async {
+  try {
+    final p = await Geolocator.checkPermission();
+    if (p == LocationPermission.whileInUse || p == LocationPermission.always) {
+      await currentWeather();
+    }
+  } catch (_) {}
+}
+
+class WeatherCache {
+  WeatherCache(this._load, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final Future<Weather?> Function() _load;
+  final DateTime Function() _now;
+  Future<Weather?>? _f;
+  DateTime? _until; // 받는 중이면 null
+
+  Future<Weather?> get() {
+    final f = _f, until = _until;
+    if (f != null && (until == null || _now().isBefore(until))) return f;
+    _until = null;
+    final next = _f = _load();
+    // 실패도 잠깐 기억한다: 위치가 안 잡히는 곳에서 누를 때마다 5초씩 기다리지 않게
+    next.then((w) {
+      if (identical(_f, next)) {
+        _until = _now().add(Duration(minutes: w == null ? 5 : 30));
+      }
+    });
+    return next;
+  }
+}
+
 /// 권한 거부, 위치 실패, 함수 실패, 5초 초과는 모두 null(날씨 없이 매칭).
 /// 5초는 권한에 답한 뒤부터 센다. 권한 창에서 고민하는 시간은 기다린다.
-Future<Weather?> currentWeather() async {
+Future<Weather?> _uncached() async {
   try {
     if (!await _allowed()) return null;
     return await _fetch().timeout(const Duration(seconds: 5));
