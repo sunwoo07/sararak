@@ -121,6 +121,28 @@ void main() {
     expect(find.text('나의 책'), findsNothing);
   });
 
+  testWidgets('지난 달에서 날짜를 골랐다가 이번 달로 오면 오늘이 선택된다', (t) async {
+    await pump(t, [sess('s1', DateTime(2026, 11, 17, 9))]);
+    await t.tap(find.widgetWithIcon(IconButton, Icons.chevron_left));
+    await t.pump();
+    await t.pump();
+    expect(find.text('날짜를 눌러 그날의 기록을 보세요'), findsOneWidget);
+    await t.tap(find.text('3'));
+    await t.pump();
+    await t.tap(find.widgetWithIcon(IconButton, Icons.chevron_right));
+    await t.pump();
+    await t.pump();
+    expect(find.text('나의 책'), findsOneWidget);
+  });
+
+  testWidgets('미래 날짜는 고를 수 없다', (t) async {
+    await pump(t, [sess('s1', DateTime(2026, 11, 17, 9))]);
+    await t.tap(find.text('20'));
+    await t.pump();
+    expect(find.text('나의 책'), findsOneWidget);
+    expect(find.text('이날은 읽은 기록이 없어요'), findsNothing);
+  });
+
   testWidgets('달을 옮기는 동안은 이전 달 데이터 대신 로딩을 보인다', (t) async {
     final gate = Completer<List<PastSession>>();
     var calls = 0;
@@ -217,5 +239,15 @@ void main() {
     await t.pump();
     expect(lastFrom, DateTime(2026, 12, 1));
     expect(find.text('2026년 12월'), findsOneWidget);
+  });
+
+  testWidgets('같은 날 앱으로 돌아오면 예외 없이 세션을 다시 읽는다', (t) async {
+    await pump(t, const []);
+    lastFrom = null;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(lastFrom, DateTime(2026, 11, 1));
   });
 }

@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sararak/features/auth/login_screen.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException;
 
 void main() {
   testWidgets('로그인 화면은 이메일 폼만 있고 소셜 버튼이 없다', (t) async {
@@ -85,5 +86,30 @@ void main() {
     expect(m('otp_expired'), contains('코드'));
     expect(m('something_new'), isNot(contains('English')));
     expect(m(null), isNot(contains('English')));
+    // 연결 실패는 코드 없이 오는 AuthException 하위 형이다
+    expect(authMessage(AuthRetryableFetchException()), contains('네트워크'));
+  });
+
+  testWidgets('코드 화면에서 뒤로 가기는 앱을 닫지 않고 폼으로 돌아간다', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: LoginScreen(verifying: 'a@b.co')),
+    );
+    expect(find.widgetWithText(TextField, '인증 코드'), findsOneWidget);
+    final handled = await t.binding.handlePopRoute();
+    await t.pump();
+    expect(handled, isTrue);
+    expect(find.byType(TabBar), findsOneWidget);
+  });
+
+  testWidgets('폼을 좌우로 밀어 로그인과 가입을 바꾼다', (t) async {
+    await t.pumpWidget(const MaterialApp(home: LoginScreen()));
+    final form = find.bySemanticsLabel('사라락');
+    expect(find.text('계정 만들기'), findsNothing);
+    await t.fling(form, const Offset(-300, 0), 1000);
+    await t.pumpAndSettle();
+    expect(find.text('계정 만들기'), findsOneWidget);
+    await t.fling(form, const Offset(300, 0), 1000);
+    await t.pumpAndSettle();
+    expect(find.text('계정 만들기'), findsNothing);
   });
 }

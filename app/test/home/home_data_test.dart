@@ -64,4 +64,13 @@ void main() {
       3,
     ]);
   });
+
+  test('세션이 열린 책이 맨 앞으로', () {
+    MyBook b(String i) => MyBook(isbn: i, title: i, addedAt: DateTime(2026));
+    final books = [b('a'), b('b'), b('c')];
+    expect(readingFirst(books, 'c').map((e) => e.isbn), ['c', 'a', 'b']);
+    expect(readingFirst(books, 'a'), same(books));
+    expect(readingFirst(books, null), same(books));
+    expect(readingFirst(books, 'x'), same(books));
+  });
 }

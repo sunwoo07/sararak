@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/widgets/reload_button.dart';
 import '../../main.dart';
+import 'licenses_screen.dart';
 
 typedef TrackRow = Map<String, dynamic>;
 
@@ -62,56 +64,68 @@ class _CreditsScreenState extends State<CreditsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('출처')),
-      body: FutureBuilder(
-        future: _data,
-        builder: (context, snap) {
-          if (snap.hasError) {
-            return Center(
-              child: TextButton(
-                onPressed: () => setState(() => _data = _load()),
-                child: const Text('다시 불러오기'),
-              ),
-            );
-          }
-          final rows = snap.data;
-          if (rows == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final music = rows.where((r) => r['kind'] == 'music');
-          final ambient = rows.where((r) => r['kind'] == 'ambient');
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 32),
-            children: [
-              if (music.isNotEmpty) ...[head('연주곡'), ...music.map(track)],
-              if (ambient.isNotEmpty) ...[head('환경음'), ...ambient.map(track)],
-              if (rows.any((r) => r['license'] == 'CC BY'))
+      // 가로 모드에서 구역 제목도 목록 항목처럼 화면 컷아웃을 피한다
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: FutureBuilder(
+          future: _data,
+          builder: (context, snap) {
+            // 음원 목록만 서버에서 온다. 실패해도 아래 "그 밖에"는 보인다.
+            final failed =
+                snap.hasError && snap.connectionState == ConnectionState.done;
+            final rows = snap.hasError ? null : snap.data;
+            final music = rows?.where((r) => r['kind'] == 'music') ?? const [];
+            final ambient =
+                rows?.where((r) => r['kind'] == 'ambient') ?? const [];
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 32),
+              children: [
+                if (failed)
+                  ReloadButton(
+                    onPressed: () => setState(() {
+                      _data = _load();
+                    }),
+                  )
+                else if (rows == null)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                if (music.isNotEmpty) ...[head('연주곡'), ...music.map(track)],
+                if (ambient.isNotEmpty) ...[head('환경음'), ...ambient.map(track)],
+                if (rows?.any((r) => r['license'] == 'CC BY') ?? false)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                    title: const Text('CC BY 4.0 라이선스 원문'),
+                    trailing: const Icon(Icons.open_in_new, size: 20),
+                    onTap: () => _open(_ccBy),
+                  ),
+                head('그 밖에'),
+                const ListTile(
+                  contentPadding: EdgeInsets.symmetric(horizontal: 20),
+                  title: Text('효과음'),
+                  subtitle: Text('직접 합성, MIT'),
+                ),
+                const ListTile(
+                  contentPadding: EdgeInsets.symmetric(horizontal: 20),
+                  title: Text('도서 정보'),
+                  subtitle: Text('예스24'),
+                ),
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                  title: const Text('CC BY 4.0 라이선스 원문'),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => _open(_ccBy),
+                  title: const Text('오픈소스 라이선스'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LicensesScreen(),
+                    ),
+                  ),
                 ),
-              head('그 밖에'),
-              const ListTile(
-                contentPadding: EdgeInsets.symmetric(horizontal: 20),
-                title: Text('효과음'),
-                subtitle: Text('직접 합성, MIT'),
-              ),
-              const ListTile(
-                contentPadding: EdgeInsets.symmetric(horizontal: 20),
-                title: Text('도서 정보'),
-                subtitle: Text('예스24'),
-              ),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                title: const Text('오픈소스 라이선스'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () =>
-                    showLicensePage(context: context, applicationName: '사라락'),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

@@ -67,7 +67,15 @@ class _ReplayButtonState extends ConsumerState<ReplayButton>
     return IconButton(
       icon: Icon(playing ? Icons.stop : Icons.play_arrow),
       tooltip: playing ? '멈추기' : '다시 듣기',
-      onPressed: sessionOpen ? null : () => _replay.toggle(widget.session),
+      // 세션 소리와 겹치지 않게 막되, 눌렀을 때 이유를 알린다
+      color: sessionOpen ? Theme.of(context).disabledColor : null,
+      onPressed: sessionOpen
+          ? () => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                const SnackBar(content: Text('읽는 중에는 다시 들을 수 없어요')),
+              )
+          : () => _replay.toggle(widget.session),
     );
   }
 }

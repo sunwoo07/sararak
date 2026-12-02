@@ -72,6 +72,36 @@ void main() {
     expect(find.text('at /library'), findsOneWidget);
   });
 
+  testWidgets('홈이 아닌 탭에서 뒤로 가기는 홈 탭으로 간다', (t) async {
+    final router = GoRouter(
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => AppShell(shell: shell),
+          branches: [
+            for (final p in ['/library', '/', '/records'])
+              StatefulShellBranch(
+                routes: [GoRoute(path: p, builder: (_, _) => Text('at $p'))],
+              ),
+          ],
+        ),
+      ],
+    );
+    await t.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('기록'));
+    await t.pumpAndSettle();
+    expect(find.text('at /records'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('at /'), findsOneWidget);
+    expect(
+      t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      1,
+    );
+  });
+
   testWidgets('다른 탭으로 가면 다시 듣기를 멈춘다', (t) async {
     final replay = _PlayingReplay();
     final router = GoRouter(

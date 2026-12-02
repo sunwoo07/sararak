@@ -29,6 +29,8 @@ Future<void> main() async {
       androidNotificationChannelId: 'app.sararak.sararak.session',
       androidNotificationChannelName: '독서 세션',
       androidStopForegroundOnPause: false, // 일시정지 중에도 세션 알림 유지
+      androidNotificationIcon: 'drawable/ic_stat_sararak',
+      notificationColor: Palette.ribbon,
     ),
   );
   runApp(
@@ -48,6 +50,10 @@ class SararakApp extends StatelessWidget {
       title: '사라락',
       theme: lightTheme,
       darkTheme: darkTheme,
+      // 뒤로 가기 툴팁, 스크린리더 안내, 복사 붙여넣기 메뉴를 한국어로
+      locale: const Locale('ko'),
+      supportedLocales: const [Locale('ko')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: router,
       builder: (_, child) => TapSound(silent: _inSession, child: child!),
     );

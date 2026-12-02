@@ -45,8 +45,8 @@ void main() {
       s('b', DateTime(2026, 11, 3, 21), 50),
       s('c', DateTime(2026, 11, 5, 8), 30, weather: Weather.clear),
     ]);
-    expect(marks[DateTime(2026, 11, 3)], ReadDay(null));
-    expect(marks[DateTime(2026, 11, 5)], ReadDay(Weather.clear));
+    expect(marks[DateTime(2026, 11, 3)], ReadDay(null, DayPart.night));
+    expect(marks[DateTime(2026, 11, 5)], ReadDay(Weather.clear, DayPart.night));
     expect(marks.length, 2);
   });
 

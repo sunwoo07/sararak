@@ -16,15 +16,16 @@ List<DateTime?> monthCells(DateTime month) {
 }
 
 class ReadDay {
-  const ReadDay(this.weather);
+  const ReadDay(this.weather, [this.dayPart = DayPart.day]);
   final Weather? weather;
+  final DayPart dayPart;
 
   @override
   bool operator ==(Object other) =>
-      other is ReadDay && other.weather == weather;
+      other is ReadDay && other.weather == weather && other.dayPart == dayPart;
 
   @override
-  int get hashCode => weather.hashCode;
+  int get hashCode => Object.hash(weather, dayPart);
 }
 
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
@@ -37,7 +38,7 @@ Map<DateTime, ReadDay> dayMarks(Iterable<PastSession> sessions) {
     final cur = longest[k];
     if (cur == null || s.readTime > cur.readTime) longest[k] = s;
   }
-  return longest.map((k, s) => MapEntry(k, ReadDay(s.weather)));
+  return longest.map((k, s) => MapEntry(k, ReadDay(s.weather, s.dayPart)));
 }
 
 List<PastSession> sessionsOn(Iterable<PastSession> sessions, DateTime day) {

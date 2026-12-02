@@ -47,6 +47,28 @@ void main() {
     expect(find.text('오픈소스 라이선스'), findsOneWidget);
   });
 
+  testWidgets('음원 목록을 못 읽어도 안내와 그 밖에 항목은 보이고 다시 읽는다', (t) async {
+    var calls = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: CreditsScreen(
+          load: () async {
+            calls++;
+            if (calls == 1) throw Exception('offline');
+            return [];
+          },
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('불러오지 못했어요. 인터넷 연결을 확인해 주세요.'), findsOneWidget);
+    expect(find.text('도서 정보'), findsOneWidget);
+    await t.tap(find.text('다시 불러오기'));
+    await t.pump();
+    expect(calls, 2);
+    expect(find.text('다시 불러오기'), findsNothing);
+  });
+
   testWidgets('홈 머리줄의 출처 버튼이 /credits를 연다', (t) async {
     expect(credits.path, '/credits');
     final router = GoRouter(

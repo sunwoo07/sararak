@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sararak/features/home/home_screen.dart';
 import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/session/session_repository.dart';
@@ -81,6 +82,49 @@ void main() {
     await t.tap(find.text('다시 불러오기'));
     await t.pump();
     expect(calls, 2);
+  });
+
+  testWidgets('다른 화면에 갔다가 홈으로 돌아오면 다시 읽는다', (t) async {
+    var loads = 0;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => HomeScreen(
+            loadBooks: () async {
+              loads++;
+              return [];
+            },
+            loadSessions: (_) async => const [],
+            now: () => DateTime(2026, 11, 17, 19),
+          ),
+        ),
+        GoRoute(path: '/other', builder: (_, _) => const Text('other')),
+      ],
+    );
+    await t.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+    );
+    await t.pumpAndSettle();
+    expect(loads, 1);
+    router.push('/other');
+    await t.pumpAndSettle();
+    router.pop();
+    await t.pumpAndSettle();
+    expect(loads, 2);
+  });
+
+  testWidgets('로그아웃은 확인을 받고, 취소하면 그대로', (t) async {
+    await pump(t);
+    await t.tap(find.byTooltip('로그아웃'));
+    await t.pumpAndSettle();
+    expect(find.text('로그아웃할까요?'), findsOneWidget);
+    // 세션이 없으면 세션 안내는 없다
+    expect(find.textContaining('읽던 세션'), findsNothing);
+    await t.tap(find.text('취소'));
+    await t.pumpAndSettle();
+    expect(find.text('로그아웃할까요?'), findsNothing);
+    expect(find.byTooltip('로그아웃'), findsOneWidget);
   });
 
   testWidgets('제목 옆에 날짜와 시간대', (t) async {

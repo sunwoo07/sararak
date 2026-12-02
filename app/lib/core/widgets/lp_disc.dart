@@ -50,6 +50,7 @@ class _LpDiscState extends State<LpDisc> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final label = widget.size * 0.4;
     final cover = widget.coverUrl;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       label: widget.spinning ? '음악 재생 중' : '음악 멈춤',
       child: RotationTransition(
@@ -59,12 +60,12 @@ class _LpDiscState extends State<LpDisc> with SingleTickerProviderStateMixin {
           height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Palette.vinyl,
-            // 다크 배경에서 판이 묻히지 않게 테두리
-            border: Theme.of(context).brightness == Brightness.dark
-                ? Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  )
+            // 다크 배경에서 판이 묻히지 않게 조금 밝은 판과 테두리
+            color: dark
+                ? Color.lerp(Palette.vinyl, Colors.white, 0.12)
+                : Palette.vinyl,
+            border: dark
+                ? Border.all(color: Theme.of(context).colorScheme.outline)
                 : null,
             boxShadow: coverShadow,
           ),
@@ -76,7 +77,9 @@ class _LpDiscState extends State<LpDisc> with SingleTickerProviderStateMixin {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: dark ? 0.2 : 0.08),
+              ),
             ),
             child: ClipOval(
               child: SizedBox.square(

@@ -57,11 +57,14 @@ class SessionCard extends ConsumerWidget {
             const SizedBox(width: 8),
             Column(
               children: [
-                LpDisc(
-                  size: 40,
-                  spinning: playing,
-                  coverUrl: playing ? replay?.track?.coverUrl : null,
-                  fallback: session.mood.color,
+                // 장식이라 카드 라벨에 "음악 멈춤"이 섞이지 않게 뺀다
+                ExcludeSemantics(
+                  child: LpDisc(
+                    size: 40,
+                    spinning: playing,
+                    coverUrl: playing ? replay?.track?.coverUrl : null,
+                    fallback: session.mood.color,
+                  ),
                 ),
                 ReplayButton(session: session),
               ],

@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/reload_on_return.dart';
+import '../../core/widgets/reason_icons.dart';
 import '../../core/widgets/yes24_credit.dart';
+import '../../core/widgets/reload_button.dart';
 import '../library/book_repository.dart';
 import '../session/session_controller.dart';
 import '../session/session_repository.dart';
@@ -20,7 +23,8 @@ class RecordsScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordsScreen> createState() => _RecordsScreenState();
 }
 
-class _RecordsScreenState extends ConsumerState<RecordsScreen> {
+class _RecordsScreenState extends ConsumerState<RecordsScreen>
+    with ReloadOnReturn {
   late DateTime _today = _clock();
   late DateTime _month = DateTime(_today.year, _today.month);
   DateTime? _selected;
@@ -45,6 +49,13 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     _life.dispose();
     super.dispose();
   }
+
+  // 다른 탭에서 책을 지우거나 세션을 끝냈으면 반영한다
+  @override
+  String get returnPath => '/records';
+
+  @override
+  void onReturn() => _onResume();
 
   void _onResume() {
     final now = _clock();
@@ -79,14 +90,20 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     _today = _clock();
     final next = DateTime(_month.year, _month.month + delta);
     if (delta > 0 && !canGoNext(_month, _today)) return;
+    final thisMonth = DateTime(_today.year, _today.month);
     setState(() {
       _month = next;
-      _selected = null;
+      // 이번 달로 돌아오면 오늘을, 지난 달은 고를 때까지 안내를 보인다
+      _selected = next == thisMonth
+          ? DateTime(_today.year, _today.month, _today.day)
+          : null;
       _data = _load();
     });
   }
 
-  void _reload() => setState(() => _data = _load());
+  void _reload() => setState(() {
+    _data = _load();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -107,12 +124,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
               final data = done ? snap.data : null;
               final Widget body;
               if (done && snap.hasError) {
-                body = Center(
-                  child: TextButton(
-                    onPressed: _reload,
-                    child: const Text('다시 불러오기'),
-                  ),
-                );
+                body = ReloadButton(onPressed: _reload);
               } else if (data == null) {
                 body = const Center(child: CircularProgressIndicator());
               } else {
@@ -187,12 +199,18 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                           marks[day],
                           day == sel,
                           day == todayKey,
+                          day.isAfter(todayKey),
                           scheme,
                         ),
                 ),
             ],
           ),
         const Divider(),
+        if (sel == null)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text('날짜를 눌러 그날의 기록을 보세요')),
+          ),
         if (sel != null && list.isEmpty)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -208,10 +226,12 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
     ReadDay? mark,
     bool selected,
     bool isToday,
+    bool future,
     ColorScheme scheme,
   ) {
     return InkWell(
-      onTap: () => setState(() => _selected = day),
+      // 아직 오지 않은 날은 고를 수 없다
+      onTap: future ? null : () => setState(() => _selected = day),
       child: SizedBox(
         height: 52,
         child: Column(
@@ -232,6 +252,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                   '${day.day}',
                   style: TextStyle(
                     fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                    color: future ? scheme.outline : null,
                   ),
                 ),
               ),
@@ -251,7 +272,7 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen> {
                         ),
                       ),
                     )
-                  : Icon(mark.weather!.icon, size: 16),
+                  : Icon(weatherIcon(mark.weather!, mark.dayPart), size: 16),
             ),
           ],
         ),

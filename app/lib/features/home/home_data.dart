@@ -36,3 +36,9 @@ int grassLevel(Duration d) {
   if (d <= const Duration(minutes: 30)) return 1;
   return d <= const Duration(minutes: 60) ? 2 : 3;
 }
+
+/// 세션이 열린 책이 있으면 맨 앞(이어 읽기 카드)으로. lastReadAt은 세션이 끝나야 생긴다.
+List<MyBook> readingFirst(List<MyBook> books, String? isbn) {
+  final i = books.indexWhere((b) => b.isbn == isbn);
+  return i <= 0 ? books : [books[i], ...books.take(i), ...books.skip(i + 1)];
+}

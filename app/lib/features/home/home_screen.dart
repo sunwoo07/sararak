@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
+import '../../core/reload_on_return.dart';
 import '../../core/widgets/book_cover.dart';
+import '../../core/widgets/reload_button.dart';
 import '../../core/widgets/yes24_credit.dart';
 import '../../main.dart';
+import '../../shell.dart';
 import '../library/book_repository.dart';
+import '../session/session_controller.dart';
 import '../session/session_repository.dart';
 import '../sound/sound_types.dart';
 import '../session/now_playing_bar.dart';
@@ -15,7 +20,7 @@ import 'sararak_logo.dart';
 
 typedef _Loaded = ({List<MyBook> books, Map<DateTime, Duration> read});
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, this.loadBooks, this.loadSessions, this.now});
 
   final Future<List<MyBook>> Function()? loadBooks;
@@ -23,10 +28,10 @@ class HomeScreen extends StatefulWidget {
   final DateTime Function()? now;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> with ReloadOnReturn {
   Future<_Loaded>? _data;
 
   DateTime _now() => (widget.now ?? DateTime.now)();
@@ -48,19 +53,25 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // 세션은 go('/session/end')로 떠나 push가 끝나지 않는다. 홈이 다시 만들어지며 initState가 읽는다.
-  Future<void> _push(String path) async {
-    await context.push(path);
-    _reload();
-  }
+  // 다시 읽기는 ReloadOnReturn이 맡는다: push에서 돌아오든 go로 돌아오든 위치가 '/'로 바뀐다
+  void _push(String path) => context.push(path);
 
-  Future<void> _openSession(String isbn) async {
-    await openSession(context, isbn);
-    _reload();
-  }
+  void _openSession(String isbn) => openSession(context, isbn);
 
   // 앱으로 돌아오면 다시 읽는다(자정을 넘겼으면 날짜와 잔디도 바뀐다)
   late final _life = AppLifecycleListener(onResume: _reload);
+
+  @override
+  String get returnPath => '/';
+
+  @override
+  void onReturn() => _reload();
+
+  // 오프라인으로 시작해 실패했다면 열린 세션 복구도 다시 한다
+  void _retry() {
+    _reload();
+    resumeOpenSession(context, ref);
+  }
 
   @override
   void initState() {
@@ -75,10 +86,45 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> _logout() async {
+    final session = ref.read(sessionControllerProvider);
+    final ok =
+        await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+            title: const Text('로그아웃할까요?'),
+            content: session == null
+                ? null
+                : const Text('읽던 세션은 멈춰 두고, 다시 로그인하면 이어서 읽을 수 있어요.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: const Text('취소'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(d, true),
+                child: const Text('로그아웃'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!ok) return;
+    if (session != null) {
+      final c = ref.read(sessionControllerProvider.notifier);
+      // 로그아웃한 동안 시간이 흐르지 않게 멈춰 두고, 소리는 끈다
+      if (!session.paused) await c.togglePause().catchError((_) {});
+      await c.stop();
+    }
+    // 오프라인이면 서버 호출은 실패해도 기기의 세션은 지워져 로그아웃된다
+    supabase.auth.signOut().ignore();
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = _now();
     final text = Theme.of(context).textTheme;
+    final reading = ref.watch(sessionControllerProvider)?.book.isbn;
     return Scaffold(
       bottomNavigationBar: const NowPlayingBar(),
       body: SafeArea(
@@ -98,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   IconButton(
                     tooltip: '로그아웃',
                     icon: const Icon(Icons.logout),
-                    onPressed: () => supabase.auth.signOut(),
+                    onPressed: _logout,
                   ),
                 ],
               ),
@@ -109,18 +155,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (context, snap) {
                   if (snap.hasError &&
                       snap.connectionState != ConnectionState.waiting) {
-                    return Center(
-                      child: TextButton(
-                        onPressed: _reload,
-                        child: const Text('다시 불러오기'),
-                      ),
-                    );
+                    return ReloadButton(onPressed: _retry);
                   }
                   final d = snap.hasError ? null : snap.data;
                   if (d == null) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  final others = d.books.skip(1).toList();
+                  final books = readingFirst(d.books, reading);
+                  final others = books.skip(1).toList();
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     children: [
@@ -139,11 +181,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      d.books.isEmpty
+                      books.isEmpty
                           ? _AddCard(onTap: () => _push('/add'))
                           : _ContinueCard(
-                              book: d.books.first,
-                              onStart: () => _openSession(d.books.first.isbn),
+                              book: books.first,
+                              onStart: () => _openSession(books.first.isbn),
                             ),
                       if (others.isNotEmpty) ...[
                         const SizedBox(height: 24),
@@ -239,7 +281,10 @@ class _ContinueCard extends StatelessWidget {
                   Text(progressLabel(book), style: text.bodySmall),
                   if (value != null) ...[
                     const SizedBox(height: 4),
-                    LinearProgressIndicator(value: value),
+                    // 진행은 위 글이 알린다. 카드가 진행 막대로 읽히지 않게 한다
+                    ExcludeSemantics(
+                      child: LinearProgressIndicator(value: value),
+                    ),
                   ],
                   const SizedBox(height: 12),
                   FilledButton(onPressed: onStart, child: const Text('읽기 시작')),
@@ -265,6 +310,7 @@ class _Grass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final months = grassMonths(today);
     final end = DateTime(today.year, today.month, today.day);
     const alpha = [0.0, 0.3, 0.6, 1.0];
@@ -342,8 +388,11 @@ class _Grass extends StatelessWidget {
                             width: slot - gap,
                             height: slot - gap,
                             decoration: BoxDecoration(
+                              // 다크에서는 빈 칸이 바탕에 묻히지 않게 한 단계 밝은 선 색
                               color: l == 0
-                                  ? c.surfaceContainerHighest
+                                  ? (dark
+                                        ? c.outlineVariant
+                                        : c.surfaceContainerHighest)
                                   : c.primary.withValues(alpha: alpha[l]),
                               border: day == end
                                   ? Border.all(color: c.onSurface, width: 1.5)

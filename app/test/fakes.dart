@@ -19,6 +19,7 @@ class FakePlayer implements Player {
 
   @override
   Future<void> setUrl(String u) async {
+    loads++;
     if (failUrls.contains(u)) {
       if (failEmitsError) fail();
       throw Exception('load failed: $u');
@@ -26,8 +27,15 @@ class FakePlayer implements Player {
     url = u;
   }
 
+  void Function()? onPlay;
+  int loads = 0;
+
   @override
-  Future<void> play() async => playing = true;
+  Future<void> play() async {
+    onPlay?.call();
+    playing = true;
+  }
+
   @override
   Future<void> pause() async => playing = false;
   @override

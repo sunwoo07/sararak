@@ -22,6 +22,12 @@ void main() {
     );
     expect(find.byType(Icon), findsNWidgets(2));
   });
+  test('맑은 저녁과 밤은 달, 낮은 해', () {
+    expect(weatherIcon(Weather.clear, DayPart.night), Icons.nightlight_round);
+    expect(weatherIcon(Weather.clear, DayPart.evening), Icons.nightlight_round);
+    expect(weatherIcon(Weather.clear, DayPart.day), Icons.wb_sunny);
+    expect(weatherIcon(Weather.rain, DayPart.night), Icons.umbrella);
+  });
   testWidgets('Yes24Credit 문구', (t) async {
     await t.pumpWidget(const MaterialApp(home: Yes24Credit()));
     expect(find.text('도서 정보 제공: 예스24'), findsOneWidget);

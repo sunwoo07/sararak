@@ -15,18 +15,23 @@ const minPasswordLength = 6;
 /// 인증 메일의 코드 길이. 대시보드 Authentication의 Email OTP Length와 맞춘다.
 const otpLength = 8;
 
+const _networkMessage = '네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+
 /// 서버 오류 코드를 사용자에게 보일 문장으로. 서버 메시지는 영어라 그대로 쓰지 않는다.
-String authMessage(AuthException e) => switch (e.code) {
-  'invalid_credentials' => '이메일이나 비밀번호가 맞지 않습니다.',
-  'email_not_confirmed' => '아직 이메일 인증을 하지 않았습니다. 메일함을 확인해 주세요.',
-  'user_already_exists' => '이미 가입된 이메일입니다. 로그인해 주세요.',
-  'otp_expired' => '코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 받아 주세요.',
-  'weak_password' => '비밀번호는 $minPasswordLength자 이상으로 정해 주세요.',
-  'validation_failed' || 'email_address_invalid' => '이메일 주소를 다시 확인해 주세요.',
-  'over_email_send_rate_limit' ||
-  'over_request_rate_limit' => '요청이 많습니다. 잠시 후 다시 시도해 주세요.',
-  _ => '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-};
+/// 연결 실패도 AuthException(AuthRetryableFetchException)으로 오므로 먼저 가른다.
+String authMessage(AuthException e) => e is AuthRetryableFetchException
+    ? _networkMessage
+    : switch (e.code) {
+        'invalid_credentials' => '이메일이나 비밀번호가 맞지 않습니다.',
+        'email_not_confirmed' => '아직 이메일 인증을 하지 않았습니다. 메일함을 확인해 주세요.',
+        'user_already_exists' => '이미 가입된 이메일입니다. 로그인해 주세요.',
+        'otp_expired' => '코드가 맞지 않거나 시간이 지났습니다. 메일을 다시 받아 주세요.',
+        'weak_password' => '비밀번호는 $minPasswordLength자 이상으로 정해 주세요.',
+        'validation_failed' || 'email_address_invalid' => '이메일 주소를 다시 확인해 주세요.',
+        'over_email_send_rate_limit' ||
+        'over_request_rate_limit' => '요청이 많습니다. 잠시 후 다시 시도해 주세요.',
+        _ => '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      };
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.verifying});
@@ -56,6 +61,9 @@ class _LoginScreenState extends State<LoginScreen>
 
   /// 인증 메일을 보낸 주소. 있으면 폼 대신 코드 입력 화면을 보여준다.
   late String? _sentTo = widget.verifying;
+
+  /// 인증 전 계정으로 로그인해 코드 화면에 왔다. 이때는 메일을 새로 보내지 않았다.
+  bool _fromLogin = false;
 
   @override
   void dispose() {
@@ -120,10 +128,15 @@ class _LoginScreenState extends State<LoginScreen>
       _toLogin();
       setState(() => _sentTo = email);
     } on AuthException catch (e) {
-      if (e.code == 'email_not_confirmed') setState(() => _sentTo = email);
+      if (e.code == 'email_not_confirmed') {
+        setState(() {
+          _sentTo = email;
+          _fromLogin = true;
+        });
+      }
       _show(authMessage(e));
     } catch (_) {
-      _show('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      _show(_networkMessage);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -149,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen>
     } on AuthException catch (e) {
       _show(authMessage(e));
     } catch (_) {
-      _show('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      _show(_networkMessage);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -158,6 +171,7 @@ class _LoginScreenState extends State<LoginScreen>
   /// 코드 입력 화면을 닫고 폼으로 돌아간다(다른 이메일로 가입하거나 로그인할 때).
   void _back() => setState(() {
     _sentTo = null;
+    _fromLogin = false;
     _code.clear();
     _codeError = null;
   });
@@ -172,11 +186,12 @@ class _LoginScreenState extends State<LoginScreen>
         email: email,
         emailRedirectTo: _redirect,
       );
-      _show('인증 메일을 다시 보냈습니다.');
+      if (mounted) setState(() => _fromLogin = false);
+      _show('인증 메일을 다시 보냈습니다. 이전 메일의 코드는 더 이상 쓸 수 없어요.');
     } on AuthException catch (e) {
       _show(authMessage(e));
     } catch (_) {
-      _show('네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      _show(_networkMessage);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -201,7 +216,9 @@ class _LoginScreenState extends State<LoginScreen>
     _KeepAll('메일을 확인해 주세요', style: text.headlineSmall),
     const SizedBox(height: 8),
     _KeepAll(
-      '$email 으로 인증 메일을 보냈어요. 메일에 적힌 $otpLength자리 코드를 넣거나, 이 휴대폰에서 메일의 버튼을 누르면 시작해요.',
+      _fromLogin
+          ? '$email 은 아직 인증 전이에요. 가입할 때 받은 메일의 $otpLength자리 코드를 넣거나, 이 휴대폰에서 메일의 버튼을 누르면 시작해요. 메일이 없으면 아래 메일 다시 보내기를 눌러 주세요.'
+          : '$email 으로 인증 메일을 보냈어요. 메일에 적힌 $otpLength자리 코드를 넣거나, 이 휴대폰에서 메일의 버튼을 누르면 시작해요.',
       style: text.bodyMedium?.copyWith(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
@@ -221,7 +238,9 @@ class _LoginScreenState extends State<LoginScreen>
         labelText: '인증 코드',
         counterText: '',
         errorText: _codeError,
-        helperText: '메일이 안 보이면 스팸함도 확인해 주세요.',
+        helperText: '메일이 안 보이면 스팸함도 확인해 주세요. 여러 통이면 가장 최근 메일의 코드만 쓸 수 있어요.',
+        helperMaxLines: 3,
+        errorMaxLines: 3,
       ),
     ),
     const SizedBox(height: 16),
@@ -246,113 +265,136 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final sentTo = _sentTo;
-    return Scaffold(
-      body: SafeArea(
-        child: AutofillGroup(
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: SararakLogo(),
-              ),
-              const SizedBox(height: 32),
-              if (sentTo != null)
-                ..._verifyView(sentTo, text)
-              else ...[
-                MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.5,
-                  child: TabBar(
-                    controller: _tabs,
-                    enableFeedback: false,
-                    tabs: const [
-                      Tab(text: '로그인'),
-                      Tab(text: '가입'),
-                    ],
+    // 코드 화면에서 Android 뒤로 가기는 앱을 닫지 않고 폼으로 돌아간다
+    return PopScope(
+      canPop: sentTo == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _back();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          // 폼을 좌우로 밀어도 로그인과 가입이 바뀐다(왼쪽으로 밀면 가입)
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: sentTo != null || _busy
+                ? null
+                : (d) {
+                    final v = d.primaryVelocity ?? 0;
+                    if (v != 0) _tabs.animateTo(v < 0 ? 1 : 0);
+                  },
+            child: AutofillGroup(
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: SararakLogo(),
                   ),
-                ),
-                const SizedBox(height: 32),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topLeft,
-                    children: [...previous, ?current],
-                  ),
-                  child: Column(
-                    key: ValueKey(_signUp),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _KeepAll(
-                        _signUp ? '처음 오셨군요' : '다시 만나서 반가워요',
-                        style: text.headlineSmall,
+                  const SizedBox(height: 32),
+                  if (sentTo != null)
+                    ..._verifyView(sentTo, text)
+                  else ...[
+                    MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.5,
+                      child: TabBar(
+                        controller: _tabs,
+                        enableFeedback: false,
+                        tabs: const [
+                          Tab(text: '로그인'),
+                          Tab(text: '가입'),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      _KeepAll(
+                    ),
+                    const SizedBox(height: 32),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.topLeft,
+                        children: [...previous, ?current],
+                      ),
+                      child: Column(
+                        key: ValueKey(_signUp),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _KeepAll(
+                            _signUp ? '처음 오셨군요' : '다시 만나서 반가워요',
+                            style: text.headlineSmall,
+                          ),
+                          const SizedBox(height: 8),
+                          _KeepAll(
+                            _signUp
+                                ? '계정을 만들고 메일의 링크를 누르면 바로 시작해요.'
+                                : '읽던 책과 그때의 소리가 그대로 기다리고 있어요.',
+                            style: text.bodyMedium?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      // enableSuggestions: false는 Android에서 입력 타입에 비밀번호 변형을 섞어 일부 키보드가 숫자 키패드를 띄운다.
+                      autofillHints: const [AutofillHints.email],
+                      onChanged: (_) {
+                        if (_emailError != null) {
+                          setState(() => _emailError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        labelText: '이메일',
+                        errorText: _emailError,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _password,
+                      obscureText: !_showPassword,
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: [
                         _signUp
-                            ? '계정을 만들고 메일의 링크를 누르면 바로 시작해요.'
-                            : '읽던 책과 그때의 소리가 그대로 기다리고 있어요.',
-                        style: text.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
+                      ],
+                      onChanged: (_) {
+                        if (_passwordError != null) {
+                          setState(() => _passwordError = null);
+                        }
+                      },
+                      onSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        labelText: '비밀번호',
+                        helperText: _signUp ? '$minPasswordLength자 이상' : null,
+                        errorText: _passwordError,
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword ? '비밀번호 숨기기' : '비밀번호 보기',
+                          icon: Icon(
+                            _showPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                TextField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  autofillHints: const [AutofillHints.email],
-                  onChanged: (_) {
-                    if (_emailError != null) setState(() => _emailError = null);
-                  },
-                  decoration: InputDecoration(
-                    labelText: '이메일',
-                    errorText: _emailError,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _password,
-                  obscureText: !_showPassword,
-                  textInputAction: TextInputAction.done,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  autofillHints: [
-                    _signUp
-                        ? AutofillHints.newPassword
-                        : AutofillHints.password,
-                  ],
-                  onChanged: (_) {
-                    if (_passwordError != null) {
-                      setState(() => _passwordError = null);
-                    }
-                  },
-                  onSubmitted: (_) => _submit(),
-                  decoration: InputDecoration(
-                    labelText: '비밀번호',
-                    helperText: _signUp ? '$minPasswordLength자 이상' : null,
-                    errorText: _passwordError,
-                    suffixIcon: IconButton(
-                      tooltip: _showPassword ? '비밀번호 숨기기' : '비밀번호 보기',
-                      icon: Icon(
-                        _showPassword ? Icons.visibility_off : Icons.visibility,
-                      ),
-                      onPressed: () =>
-                          setState(() => _showPassword = !_showPassword),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: Text(_signUp ? '계정 만들기' : '로그인'),
-                ),
-              ],
-            ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _busy ? null : _submit,
+                      child: Text(_signUp ? '계정 만들기' : '로그인'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
