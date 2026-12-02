@@ -115,4 +115,4 @@ CC0(Freesound). 원본이 아닌 고음질 미리듣기로 만든 150초 루프(
 
 ## 효과음
 
-- `app/assets/sfx/tap.wav`: 버튼 효과음. 외부 음원 없이 직접 합성(필터를 거친 백색 잡음, 0.09초, 22.05kHz 모노). 프로젝트 코드와 같이 MIT.
+- `app/assets/sfx/page.wav`: 탭 전환 때 책장 넘기는 소리. "Page Turn 01" LilMati, CC0, https://freesound.org/people/LilMati/sounds/397548/ (고음질 미리듣기를 16비트 모노 WAV로 변환, 2026-12-02)

@@ -105,7 +105,7 @@ class _CreditsScreenState extends State<CreditsScreen> {
                 const ListTile(
                   contentPadding: EdgeInsets.symmetric(horizontal: 20),
                   title: Text('효과음'),
-                  subtitle: Text('직접 합성, MIT'),
+                  subtitle: Text('Page Turn 01, LilMati, CC0'),
                 ),
                 const ListTile(
                   contentPadding: EdgeInsets.symmetric(horizontal: 20),

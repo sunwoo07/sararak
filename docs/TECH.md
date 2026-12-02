@@ -52,7 +52,21 @@ lib/
 | 음원 분석 | librosa (로컬 Python 스크립트)                            | 곡을 추가할 때 1회만 실행                 |
 
 
-## 오디오 
+## 오디오
+
+플레이어는 용도마다 따로 둔다.
+
+- **세션** (`sound/session_audio.dart`): `SessionAudio`가 `audio_service` 핸들러다. `just_audio` 플레이어 두 개를 쓴다. 음악 목록은 차례로 틀고, 다 돌면 다시 섞는다. 환경음은 하나를 음량 0.35로 반복한다. 화면이 꺼져도 재생되고, 일시정지 중에도 알림을 유지한다(`androidStopForegroundOnPause: false`). 알림 버튼과 이어폰 버튼은 `onUserToggle`을 거쳐 세션 일시정지와 같게 동작한다. 앱 오디오 세션은 `AudioSessionConfiguration.music()`이다. iOS `UIBackgroundModes`에는 `audio`를 넣고, Android에는 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` 권한을 준다.
+- **다시 듣기** (`sound/replay.dart`): 세션과 섞이지 않게 별도 플레이어 두 개를 쓴다. 지난 세션의 곡을 기록된 순서로 한 번씩 튼다. 세션이 시작되거나 앱이 백그라운드로 가면 멈춘다. 동시에 하나만 재생한다.
+- **탭 전환 소리** (`core/page_sound.dart`): 서재, 홈, 기록 탭을 바꿀 때 `assets/sfx/page.wav`(Freesound CC0, 출처는 `ATTRIBUTION.md`)를 낸다. 메서드 채널 `app.sararak.sararak/page_sound`로 네이티브 시스템 효과음을 부른다. iOS는 `AudioServicesPlaySystemSound`(AppDelegate)를 쓴다. just_audio는 playback 세션이라 무음 스위치를 무시하기 때문이다. Android는 sonification 속성의 `SoundPool`(MainActivity)을 쓴다. 둘 다 무음 모드를 따르고 오디오 포커스를 잡지 않아 세션 음악을 멈추지 않는다. 그 밖의 버튼은 소리가 없다(`enableFeedback: false`, Android 뷰 효과음 끔).
+
+재생 오류 처리:
+
+- just_audio 0.10의 재생 오류는 `errorStream`으로만 온다. 이를 `withErrors`로 상태 스트림에 합친다.
+- 음악은 열리지 않는 곡을 건너뛴다. 모든 곡이 실패하면 `5초 × 실패 횟수`(최대 60초)를 쉬고 다시 연다.
+- 환경음은 반복 재생이라 끊기면 스스로 돌아오지 않는다. 그래서 같은 간격으로 다시 연다.
+
+선곡(`sound/matching.dart`): 무드는 `assets/sound_rules.json`의 장르 점수에 날씨, 시간대 보정과 평가 가중치(좋아요 +0.5, 별로 -0.5, 무드별 ±2)를 더해 최고점으로 고른다. 환경음은 무드와 별개로 날씨와 시간대로 고른다(규칙은 `PROJECT.md`). 세션에서 실제로 튼 곡 순서는 `session_tracks`에 남는다. 환경음은 `reading_sessions.ambient_id`와 `ambient_key`에 남는다. 트랙이 지워졌으면 같은 키의 다른 환경음을 쓴다. 다시 듣기와 세션 복구가 이 기록을 쓴다.
 
 ## 인증
 

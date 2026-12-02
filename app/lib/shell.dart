@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/page_sound.dart';
 import 'features/library/book_repository.dart';
 import 'features/session/end_input.dart';
 import 'features/session/resume.dart';
@@ -79,8 +80,11 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _select(int i) {
-    if (i != widget.shell.currentIndex && ref.read(replayProvider.exists)) {
-      ref.read(replayProvider.notifier).stop();
+    if (i != widget.shell.currentIndex) {
+      playPageSound();
+      if (ref.read(replayProvider.exists)) {
+        ref.read(replayProvider.notifier).stop();
+      }
     }
     widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
   }

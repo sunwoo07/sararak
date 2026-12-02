@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sararak/core/page_sound.dart';
 import 'package:sararak/router.dart' show tabs;
 import 'package:sararak/features/sound/replay.dart';
 import 'package:sararak/shell.dart';
@@ -133,6 +134,56 @@ void main() {
     await t.tap(find.text('기록'));
     await t.pumpAndSettle();
     expect(replay.stops, 1);
+  });
+
+  testWidgets('다른 탭으로 갈 때만 책장 소리를 낸다', (t) async {
+    var plays = 0;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      pageSoundChannel,
+      (call) async {
+        if (call.method == 'play') plays++;
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        pageSoundChannel,
+        null,
+      ),
+    );
+    final router = GoRouter(
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => AppShell(shell: shell),
+          branches: [
+            for (final p in ['/library', '/', '/records'])
+              StatefulShellBranch(
+                routes: [GoRoute(path: p, builder: (_, _) => Text('at $p'))],
+              ),
+          ],
+        ),
+      ],
+    );
+    await t.pumpWidget(
+      ProviderScope(child: MaterialApp.router(routerConfig: router)),
+    );
+    await t.pumpAndSettle();
+    expect(plays, 0); // 처음 열릴 때는 내지 않는다
+    await t.tap(find.text('홈')); // 지금 탭
+    await t.pumpAndSettle();
+    expect(plays, 0);
+    await t.tap(find.text('서재'));
+    await t.pumpAndSettle();
+    expect(plays, 1);
+    await t.binding.handlePopRoute(); // Android 뒤로 가기로 홈 탭
+    await t.pumpAndSettle();
+    expect(plays, 2);
+  });
+
+  test('네이티브 쪽이 없어도 소리 요청은 오류를 내지 않는다', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    playPageSound(); // 처리기가 없는 채널: MissingPluginException을 삼킨다
+    await Future<void>.delayed(Duration.zero);
   });
 }
 

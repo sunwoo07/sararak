@@ -96,7 +96,7 @@ ThemeData _build(Brightness b) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: stadium, enableFeedback: false),
     ),
-    // 버튼 소리는 앱의 TapSound가 낸다. 시스템 클릭음과 겹치지 않게 끈다.
+    // 버튼을 눌러도 소리를 내지 않는다(Android 시스템 클릭음 끔). 탭 전환 소리는 page_sound.dart.
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(enableFeedback: false),
     ),
