@@ -196,8 +196,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () async {
-                    final args = c.endArgs();
-                    await c.stop();
+                    final args = await c.end();
                     if (context.mounted) {
                       context.go('/session/end', extra: args);
                     }

@@ -80,6 +80,16 @@ DayPart dayPartOf(DateTime local) => switch (local.hour) {
   _ => DayPart.night,
 };
 
+/// 환경음 키(matching.dart의 pickAmbient)별 이름
+const _ambientNames = {
+  'rain': '빗소리',
+  'fireplace': '장작 타는 소리',
+  'wind': '바람 소리',
+  'cafe': '카페 소음',
+  'birds': '새소리',
+  'crickets': '귀뚜라미 소리',
+};
+
 class Track {
   const Track({
     required this.id,
@@ -98,6 +108,16 @@ class Track {
   final String url;
   final String? coverUrl;
   final List<String> moods;
+
+  /// 화면에 보이는 이름. 환경음은 원제(영어 파일 제목) 대신 앱이 정한 한국어 이름.
+  /// 출처 표기(크레딧)는 원제 title을 쓴다.
+  String get label {
+    if (kind != 'ambient') return title;
+    for (final m in moods) {
+      if (_ambientNames[m] case final n?) return n;
+    }
+    return title;
+  }
 
   factory Track.fromRow(
     Map<String, dynamic> row,

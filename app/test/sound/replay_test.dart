@@ -237,11 +237,13 @@ void main() {
       expect(music.playing, isFalse);
     });
 
-    testWidgets('세션이 열려 있으면 비활성', (t) async {
+    testWidgets('세션이 열려 있으면 재생하지 않고 이유를 알린다', (t) async {
       (c.read(sessionControllerProvider.notifier) as FakeSession).open();
       await t.pumpWidget(app(session('s1')));
-      final b = t.widget<IconButton>(find.byType(IconButton));
-      expect(b.onPressed, isNull);
+      await t.tap(find.byType(IconButton));
+      await t.pump();
+      expect(find.text('읽는 중에는 다시 들을 수 없어요'), findsOneWidget);
+      expect(c.read(replayProvider), isNull);
     });
 
     testWidgets('버튼이 사라지면 재생을 멈춘다', (t) async {

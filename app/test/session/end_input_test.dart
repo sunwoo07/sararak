@@ -62,7 +62,20 @@ void main() {
     expect(parseEndPage(' 12 '), 12);
   });
 
-  test('1분 미만이면 지운다', () async {
+  test('1분 미만이면 세션은 지우고 페이지는 반영한다', () async {
+    final repo = FakeRepo();
+    final done = await saveSession(
+      repo: repo,
+      row: rowStartedAt(t0),
+      book: book(pages: 280),
+      endedAt: t0.add(const Duration(seconds: 59)),
+      endPage: 120,
+    );
+    expect(repo.calls, ['discard', 'setCurrentPage 120']);
+    expect(done, isFalse);
+  });
+
+  test('1분 미만이어도 마지막 페이지면 완독 처리', () async {
     final repo = FakeRepo();
     final done = await saveSession(
       repo: repo,
@@ -71,8 +84,8 @@ void main() {
       endedAt: t0.add(const Duration(seconds: 59)),
       endPage: 280,
     );
-    expect(repo.calls, ['discard']);
-    expect(done, isFalse);
+    expect(repo.calls, ['discard', 'setCurrentPage 280', 'markFinished']);
+    expect(done, isTrue);
   });
 
   test('멈춘 시간을 빼고 1분 미만이면 지운다', () async {

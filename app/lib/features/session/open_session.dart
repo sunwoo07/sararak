@@ -8,6 +8,9 @@ enum _Choice { current, endAndStart }
 
 /// 책의 세션 화면을 연다. 다른 책 세션이 열려 있으면 먼저 묻는다.
 Future<void> openSession(BuildContext context, String isbn) async {
+  // 연타해도 세션 화면이 겹쳐 쌓이지 않게: 이미 세션 화면이 위에 있으면 무시
+  final at = GoRouter.of(context).state.matchedLocation;
+  if (at.startsWith('/session/')) return;
   final container = ProviderScope.containerOf(context);
   final open = container.read(sessionControllerProvider);
   if (open == null || open.book.isbn == isbn) {
@@ -41,7 +44,6 @@ Future<void> openSession(BuildContext context, String isbn) async {
     return;
   }
   final c = container.read(sessionControllerProvider.notifier);
-  final args = c.endArgs()?.withNext(isbn);
-  await c.stop();
+  final args = (await c.end())?.withNext(isbn);
   if (context.mounted) context.go('/session/end', extra: args);
 }

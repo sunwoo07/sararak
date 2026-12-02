@@ -19,6 +19,19 @@ void main() {
     expect(music.playing, isTrue);
   });
 
+  test('알림에는 사라락과 읽는 책, 책 표지를 보인다', () async {
+    final audio = SessionAudio(music: FakePlayer(), ambient: FakePlayer());
+    await audio.start(
+      [track('1', 'u1')],
+      null,
+      book: '군주론',
+      coverUrl: 'https://img.example/c.jpg',
+    );
+    final item = audio.mediaItem.value!;
+    expect(item.artist, '사라락 | 군주론');
+    expect(item.artUri, Uri.parse('https://img.example/c.jpg'));
+  });
+
   test('재생 중 스트림 오류가 나면 다음 곡으로 넘어간다', () async {
     final music = FakePlayer();
     final audio = SessionAudio(
@@ -133,5 +146,61 @@ void main() {
     // 서로 다른 스트림 사이 순서는 보장되지 않으므로 따로 본다
     expect(got.where((g) => g != 'error'), ['ready', 'completed']);
     expect(got.where((g) => g == 'error').length, 1);
+  });
+
+  test('새 세션은 앞 세션에서 꺼둔 음악과 환경음을 이어받지 않는다', () async {
+    final music = FakePlayer(), ambient = FakePlayer();
+    final audio = SessionAudio(music: music, ambient: ambient);
+    await audio.start([track('1', 'u1')], track('a', 'ua'));
+    await audio.setMusicOn(false);
+    await audio.setAmbientOn(false);
+    await audio.stopAll();
+    await audio.start([track('1', 'u1')], track('a', 'ua'));
+    expect((music.playing, ambient.playing), (true, true));
+  });
+
+  test('멈춘 세션으로 시작하면 아무 소리도 내지 않는다', () async {
+    final music = FakePlayer(), ambient = FakePlayer();
+    var plays = 0;
+    music.onPlay = ambient.onPlay = () => plays++;
+    final audio = SessionAudio(music: music, ambient: ambient);
+    await audio.start([track('1', 'u1')], track('a', 'ua'), paused: true);
+    expect(plays, 0);
+    await audio.resumeAll();
+    expect((music.playing, ambient.playing), (true, true));
+  });
+
+  test('환경음이 끊기면 잠시 뒤 다시 연다', () async {
+    final ambient = FakePlayer();
+    final audio = SessionAudio(
+      music: FakePlayer(),
+      ambient: ambient,
+      retryDelay: (_) => const Duration(milliseconds: 10),
+    );
+    await audio.start([track('1', 'u1')], track('a', 'ua'));
+    ambient.fail();
+    await ambient.pause(); // 끊기면 플레이어가 멈춘다
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(ambient.loads, 2);
+    expect(ambient.playing, isTrue);
+  });
+
+  test('오프라인이면 곡을 한 바퀴 시도한 뒤 쉬었다가 다시 시도한다', () async {
+    final music = FakePlayer(failUrls: {'u1', 'u2'}, failEmitsError: true);
+    final audio = SessionAudio(
+      music: music,
+      ambient: FakePlayer(),
+      retryDelay: (_) => const Duration(milliseconds: 50),
+    );
+    await audio.start([track('1', 'u1'), track('2', 'u2')], null);
+    await pumpEventQueue();
+    expect(music.loads, 2);
+    music.fail(); // 쉬는 중에 온 오류는 무시
+    await pumpEventQueue();
+    expect(music.loads, 2);
+    music.failUrls.clear();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(music.playing, isTrue);
+    await audio.stopAll();
   });
 }

@@ -70,17 +70,34 @@ Stream<ProcessingState> withErrors(
 /// 음악 목록(차례로, 다 돌면 다시 섞음) + 환경음 1개(반복).
 /// audio_service 핸들러라 화면이 꺼져도 재생되고 알림에서 멈출 수 있다.
 class SessionAudio extends BaseAudioHandler {
-  SessionAudio({Player? music, Player? ambient, Random? rng})
-    : _music = music ?? JustAudioPlayer(),
-      _ambient = ambient ?? JustAudioPlayer(),
-      _rng = rng ?? Random() {
+  SessionAudio({
+    Player? music,
+    Player? ambient,
+    Random? rng,
+    this.retryDelay = _retryDelay,
+  }) : _music = music ?? JustAudioPlayer(),
+       _ambient = ambient ?? JustAudioPlayer(),
+       _rng = rng ?? Random() {
     _music.processingStateStream.listen(
       (s) {
         if (s == ProcessingState.completed) _next();
       },
-      onError: (_) => _next(), // 네트워크 끊김, 잘못된 파일: 다음 곡
+      // 네트워크 끊김, 잘못된 파일: 다음 곡. 불러오는 중이거나 쉬는 중에 온 오류는
+      // 그 흐름이 처리하므로 넘긴다(오프라인에서 곡을 끝없이 다시 여는 것 방지)
+      onError: (_) {
+        if (!_loading && !(_musicRetry?.isActive ?? false)) _next();
+      },
+    );
+    // 환경음은 반복 재생이라 끊기면 스스로 돌아오지 않는다: 잠시 뒤 다시 연다
+    _ambient.processingStateStream.listen(
+      (_) {},
+      onError: (_) => _retryAmbient(),
     );
   }
+
+  /// 실패 n번째에 n * retryDelay(최대 12배)만큼 쉬고 다시 연다
+  final Duration Function(int fails) retryDelay;
+  static Duration _retryDelay(int n) => Duration(seconds: 5 * min(n, 12));
 
   final Player _music, _ambient;
   final Random _rng;
@@ -89,26 +106,37 @@ class SessionAudio extends BaseAudioHandler {
 
   List<Track> _list = const [];
   int _i = 0;
-  bool _musicOn = true, _ambientOn = true, _paused = false, _hasAmbient = false;
+  String? _book;
+  Uri? _cover;
+  Track? _ambientTrack;
+  bool _musicOn = true, _ambientOn = true, _paused = false, _loading = false;
+  Timer? _musicRetry, _ambientRetry;
+  int _musicFails = 0, _ambientFails = 0;
 
   Stream<Track?> get currentTrack => _current.stream;
   Stream<bool> get musicPlaying => _musicPlaying.stream;
 
-  Future<void> start(List<Track> playlist, Track? ambient) async {
+  /// [book]과 [coverUrl]은 알림에 사라락에서 읽는 책으로 보이게 하는 값.
+  /// 켜짐과 멈춤은 세션마다 새로 받는다(앞 세션 값이 남지 않게, 멈춘 세션 복구는 소리 없이).
+  Future<void> start(
+    List<Track> playlist,
+    Track? ambient, {
+    String? book,
+    String? coverUrl,
+    bool musicOn = true,
+    bool ambientOn = true,
+    bool paused = false,
+  }) async {
+    _cancelRetries();
+    _book = book;
+    _cover = coverUrl == null ? null : Uri.tryParse(coverUrl);
     _list = List.of(playlist);
     _i = 0;
-    _paused = false;
-    _hasAmbient = ambient != null;
-    if (ambient != null) {
-      try {
-        await _ambient.setUrl(ambient.url);
-        await _ambient.setLoopMode(LoopMode.one);
-        await _ambient.setVolume(0.35);
-        if (_ambientOn) await _ambient.play();
-      } catch (_) {
-        _hasAmbient = false; // 환경음 없이 계속
-      }
-    }
+    _musicOn = musicOn;
+    _ambientOn = ambientOn;
+    _paused = paused;
+    _ambientTrack = ambient;
+    if (ambient != null) await _openAmbient();
     if (_list.isEmpty) {
       _current.add(null);
       return;
@@ -116,24 +144,66 @@ class SessionAudio extends BaseAudioHandler {
     await _playFrom(0);
   }
 
-  /// i부터 차례로 시도해 처음 열리는 곡을 튼다. 모두 실패하면 음악 없이 둔다.
+  Future<void> _openAmbient() async {
+    final a = _ambientTrack;
+    if (a == null) return;
+    try {
+      await _ambient.setUrl(a.url);
+      await _ambient.setLoopMode(LoopMode.one);
+      await _ambient.setVolume(0.35);
+      _ambientFails = 0;
+      if (_ambientOn && !_paused) await _ambient.play();
+    } catch (_) {
+      _retryAmbient();
+    }
+  }
+
+  void _retryAmbient() {
+    if (_ambientTrack == null || (_ambientRetry?.isActive ?? false)) return;
+    _ambientRetry = Timer(retryDelay(++_ambientFails), _openAmbient);
+  }
+
+  void _cancelRetries() {
+    _musicRetry?.cancel();
+    _ambientRetry?.cancel();
+    _musicFails = _ambientFails = 0;
+  }
+
+  /// i부터 차례로 시도해 처음 열리는 곡을 튼다. 모두 실패하면 음악 없이 두고 잠시 뒤 다시.
   Future<void> _playFrom(int i) async {
-    for (var tries = 0; tries < _list.length; tries++) {
-      _i = (i + tries) % _list.length;
-      final t = _list[_i];
-      try {
-        await _music.setUrl(t.url);
-      } catch (_) {
-        continue;
+    _loading = true;
+    try {
+      for (var tries = 0; tries < _list.length; tries++) {
+        _i = (i + tries) % _list.length;
+        final t = _list[_i];
+        try {
+          await _music.setUrl(t.url);
+        } catch (_) {
+          continue;
+        }
+        _musicFails = 0;
+        _current.add(t);
+        mediaItem.add(
+          MediaItem(
+            id: t.id,
+            title: t.title,
+            artist: _book == null ? '사라락' : '사라락 | $_book',
+            album: t.artist,
+            artUri: _cover,
+          ),
+        );
+        await _syncMusic();
+        return;
       }
-      _current.add(t);
-      mediaItem.add(MediaItem(id: t.id, title: t.title, artist: t.artist));
-      await _syncMusic();
-      return;
+    } finally {
+      _loading = false;
     }
     _current.add(null);
     await _music.stop();
     _musicPlaying.add(false);
+    if (_list.isEmpty) return;
+    final from = _i;
+    _musicRetry = Timer(retryDelay(++_musicFails), () => _playFrom(from));
   }
 
   Future<void> _next() async {
@@ -169,7 +239,7 @@ class SessionAudio extends BaseAudioHandler {
   /// 환경음만 켜고 끈다. 세션 시간과 음악은 그대로.
   Future<void> setAmbientOn(bool on) async {
     _ambientOn = on;
-    if (!_hasAmbient) return;
+    if (_ambientTrack == null) return;
     on && !_paused ? await _ambient.play() : await _ambient.pause();
   }
 
@@ -183,12 +253,14 @@ class SessionAudio extends BaseAudioHandler {
   /// 음악이나 환경음을 꺼둔 상태였다면 꺼진 채로 둔다
   Future<void> resumeAll() async {
     _paused = false;
-    if (_hasAmbient && _ambientOn) await _ambient.play();
+    if (_ambientTrack != null && _ambientOn) await _ambient.play();
     await _syncMusic();
   }
 
   Future<void> stopAll() async {
+    _cancelRetries();
     _list = const [];
+    _ambientTrack = null;
     await _music.stop();
     await _ambient.stop();
     _current.add(null);

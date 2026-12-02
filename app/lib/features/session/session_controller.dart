@@ -11,6 +11,7 @@ import '../sound/matching.dart';
 import '../sound/session_audio.dart';
 import '../sound/sound_types.dart';
 import 'end_input.dart';
+import 'session_local.dart';
 import 'session_repository.dart';
 
 /// main()에서 AudioService.init 결과로 override한다
@@ -64,6 +65,10 @@ class SessionController extends Notifier<SessionState?> {
 
   SessionAudio get _audio => ref.read(sessionAudioProvider);
   SessionRepository get _repo => ref.read(sessionRepositoryProvider);
+  SessionLocalStore get _store => ref.read(sessionLocalProvider);
+
+  /// 끝내기 저장에 실패하고 나갔다 돌아온 경우 적던 값
+  LocalSession? _local;
 
   @override
   SessionState? build() => null;
@@ -118,15 +123,28 @@ class SessionController extends Notifier<SessionState?> {
       ambientId: ambient?.id,
     );
     _position = 0;
+    _local = LocalSession(id: row.id);
+    await _store.write(_local);
     await _play(row, book, catalog, ambient);
   }
 
   Future<void> _restore(SessionRow row, MyBook book) async {
-    final (catalog, next) = await (
+    final (catalog, next, local) = await (
       _repo.catalog(),
       _repo.nextPosition(row.id),
+      _store.read(),
     ).wait;
     _position = next;
+    if (local?.id == row.id) {
+      _local = local;
+      row = local!.applyTo(row);
+    } else {
+      _local = LocalSession(
+        id: row.id,
+        pausedMs: row.pausedMs,
+        pausedAt: row.pausedAt,
+      );
+    }
     final ambient = pickAmbientTrack(
       catalog,
       key: row.ambientKey,
@@ -134,7 +152,6 @@ class SessionController extends Notifier<SessionState?> {
       rng: _rng,
     );
     await _play(row, book, catalog, ambient);
-    if (row.pausedAt != null) await _audio.pauseAll();
   }
 
   Future<void> _play(
@@ -144,11 +161,14 @@ class SessionController extends Notifier<SessionState?> {
     Track? ambient,
   ) async {
     final playlist = buildPlaylist(catalog, row.mood, _rng);
+    final local = _local;
     state = SessionState(
       row: row,
       book: book,
-      ambientTitle: ambient?.title,
+      ambientTitle: ambient?.label,
       hasMusic: playlist.isNotEmpty,
+      musicOn: local?.musicOn ?? true,
+      ambientOn: local?.ambientOn ?? true,
     );
     await _sub?.cancel();
     _sub = _audio.currentTrack.listen((t) {
@@ -158,7 +178,31 @@ class SessionController extends Notifier<SessionState?> {
       if (t != null) _repo.appendTrack(row.id, _position++, t.id).ignore();
     });
     _audio.onUserToggle = togglePause;
-    await _audio.start(playlist, ambient);
+    await _audio.start(
+      playlist,
+      ambient,
+      book: book.title,
+      coverUrl: book.coverUrl,
+      musicOn: state!.musicOn,
+      ambientOn: state!.ambientOn,
+      paused: row.pausedAt != null,
+    );
+  }
+
+  /// 지금 상태를 기기에 남긴다
+  Future<void> _remember({DateTime? endedAt}) {
+    final s = state;
+    if (s == null) return Future.value();
+    _local = LocalSession(
+      id: s.row.id,
+      pausedMs: s.row.pausedMs,
+      pausedAt: endedAt ?? s.row.pausedAt,
+      musicOn: s.musicOn,
+      ambientOn: s.ambientOn,
+      endPage: _local?.endPage,
+      liked: _local?.liked,
+    );
+    return _store.write(_local);
   }
 
   Future<void> togglePause() async {
@@ -174,11 +218,11 @@ class SessionController extends Notifier<SessionState?> {
           );
     state = s.copyWith(row: next);
     next.pausedAt == null ? await _audio.resumeAll() : await _audio.pauseAll();
-    await _repo.setPaused(
-      r.id,
-      pausedAt: next.pausedAt,
-      pausedMs: next.pausedMs,
-    );
+    await _remember();
+    // 오프라인이면 서버에는 못 남기지만 기기 기록과 끝내기 저장(paused_ms)이 맞춘다
+    await _repo
+        .setPaused(r.id, pausedAt: next.pausedAt, pausedMs: next.pausedMs)
+        .then((_) {}, onError: (_) {});
   }
 
   Future<void> toggleMusic() async {
@@ -186,6 +230,7 @@ class SessionController extends Notifier<SessionState?> {
     if (s == null) return;
     state = s.copyWith(musicOn: !s.musicOn);
     await _audio.setMusicOn(!s.musicOn);
+    await _remember();
   }
 
   Future<void> toggleAmbient() async {
@@ -193,6 +238,7 @@ class SessionController extends Notifier<SessionState?> {
     if (s == null) return;
     state = s.copyWith(ambientOn: !s.ambientOn);
     await _audio.setAmbientOn(!s.ambientOn);
+    await _remember();
   }
 
   /// 끝내기 화면에 넘길 값. 멈춘 상태면 멈춘 시각에 끝난 것으로 본다.
@@ -206,7 +252,17 @@ class SessionController extends Notifier<SessionState?> {
       trackTitle: s.track?.title,
       coverUrl: s.track?.coverUrl,
       ambientTitle: s.ambientTitle,
+      endPage: _local?.endPage,
+      liked: _local?.liked,
     );
+  }
+
+  /// 읽기 끝내기: 끝낸 시각을 기기에 남기고(저장이 실패해도 시간이 더 흐르지 않게) 소리를 멈춘다
+  Future<EndArgs?> end() async {
+    final args = endArgs();
+    if (args != null) await _remember(endedAt: args.endedAt);
+    await stop();
+    return args;
   }
 
   /// 오디오만 멈춘다. 저장은 끝내기 화면에서.

@@ -49,6 +49,11 @@ Future<void> pump(WidgetTester t, SessionState? s) async {
         path: '/',
         builder: (context, _) => TextButton(
           onPressed: () => openSession(context, 'B'),
+          onLongPress: () {
+            for (var i = 0; i < 4; i++) {
+              openSession(context, 'B');
+            }
+          },
           child: const Text('B 읽기'),
         ),
       ),
@@ -112,5 +117,17 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('B 읽기'), findsOneWidget);
     expect(fake.stopped, isFalse);
+  });
+
+  testWidgets('연달아 불러도 세션 화면은 하나', (t) async {
+    await pump(t, null);
+    GoRouter.of(t.element(find.text('세션 B'))).pop();
+    await t.pumpAndSettle();
+    await t.longPress(find.text('B 읽기'));
+    await t.pumpAndSettle();
+    GoRouter.of(t.element(find.text('세션 B'))).pop();
+    await t.pumpAndSettle();
+    expect(find.text('B 읽기'), findsOneWidget);
+    expect(find.text('세션 B'), findsNothing);
   });
 }

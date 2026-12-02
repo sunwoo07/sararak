@@ -4,6 +4,8 @@ import '../../main.dart';
 import '../library/book_repository.dart' as books;
 import '../sound/matching.dart';
 import '../sound/sound_types.dart';
+import 'session_clock.dart' as clock;
+import 'session_local.dart';
 
 class SessionRow {
   const SessionRow({
@@ -93,7 +95,7 @@ class PastSession {
   final bool? liked;
 
   Duration get readTime =>
-      endedAt.difference(startedAt) - Duration(milliseconds: pausedMs);
+      clock.readTime(startedAt: startedAt, pausedMs: pausedMs, now: endedAt);
 
   factory PastSession.fromRow(Map<String, dynamic> r) {
     final counts = r['session_tracks'] as List?;
@@ -138,6 +140,8 @@ class SessionRepository {
     final row = await supabase
         .from('reading_sessions')
         .insert({
+          // 끝 시각과 타이머가 기기 시계를 쓰므로 시작도 기기 시계로 맞춘다
+          'started_at': DateTime.now().toUtc().toIso8601String(),
           'isbn': isbn,
           'start_page': startPage,
           'moods': [mood.key],
@@ -184,7 +188,7 @@ class SessionRepository {
       })
       .eq('id', id);
 
-  /// 끝나지 않은 세션 중 최신
+  /// 끝나지 않은 세션 중 최신. 오프라인이라 서버에 못 남긴 멈춤, 끝낸 시각은 기기 값으로 덮는다.
   Future<SessionRow?> openSession() async {
     final row = await supabase
         .from('reading_sessions')
@@ -193,7 +197,9 @@ class SessionRepository {
         .order('started_at', ascending: false)
         .limit(1)
         .maybeSingle();
-    return row == null ? null : SessionRow.fromRow(row);
+    if (row == null) return null;
+    final r = SessionRow.fromRow(row);
+    return (await SessionLocalStore().read())?.applyTo(r) ?? r;
   }
 
   Future<DateTime?> lastPlayedAt(String id) async {
@@ -243,7 +249,9 @@ class SessionRepository {
     final rows = await supabase
         .from('reading_sessions')
         .select('moods, liked')
-        .not('liked', 'is', null);
+        .not('liked', 'is', null)
+        // 최대 1000행이라 넘치면 오래된 것부터 버리도록 순서를 정한다
+        .order('started_at', ascending: false);
     return [
       for (final r in rows)
         if (Mood.fromKey((r['moods'] as List).firstOrNull as String?)

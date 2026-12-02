@@ -147,4 +147,10 @@ void main() {
       );
     });
   });
+
+  test('환경음은 키에 맞는 한국어 이름, 음악은 원제를 보인다', () {
+    expect(_t('a', 'ambient', ['crickets']).label, '귀뚜라미 소리');
+    expect(_t('b', 'ambient', ['unknown']).label, 'b');
+    expect(_t('Clair de Lune', 'music', ['calm']).label, 'Clair de Lune');
+  });
 }
