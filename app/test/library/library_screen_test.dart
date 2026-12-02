@@ -121,6 +121,32 @@ void main() {
     expect(find.text('책1'), findsOneWidget);
   });
 
+  testWidgets('서재: 글꼴 배율이 크면 열을 줄인다', (t) async {
+    t.view.physicalSize = const Size(400, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    Future<double> rowOf(double scale, String isbn) async {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      await t.pumpWidget(
+        MaterialApp(
+          home: LibraryScreen(
+            loadBooks: () async => [for (var i = 0; i < 3; i++) b('$i')],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      return t.getTopLeft(find.text('책$isbn')).dy -
+          t.getTopLeft(find.text('책0')).dy;
+    }
+
+    expect(await rowOf(1, '2'), 0); // 3열
+    expect(await rowOf(2, '1'), 0); // 2열: 둘째 책은 같은 줄
+    expect(await rowOf(2, '2'), greaterThan(0)); // 셋째 책은 다음 줄
+    expect(await rowOf(3, '1'), greaterThan(0)); // 1열
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('서재: 진행은 막대 대신 글로 읽힌다', (t) async {
     final h = t.ensureSemantics();
     await t.pumpWidget(

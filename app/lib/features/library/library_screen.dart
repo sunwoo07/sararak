@@ -154,7 +154,8 @@ class _Grid extends StatelessWidget {
                     150.0,
                     constraints.viewportMainAxisExtent * 0.4,
                   );
-                  final cols = max(3, ((w + 12) / (target + 12)).floor());
+                  final wide = ((w + 12) / (target + 12)).floor();
+                  final cols = wide > 3 ? wide : _minColumns(context, small);
                   return SliverGrid.builder(
                     // 칸 높이 = 표지(2:3) + 진행 바 + 글자 두 줄. 글꼴 배율이 커져도 넘치지 않게 계산한다.
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -237,6 +238,13 @@ class _Grid extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 세로 기본 열 수. 글꼴 배율이 크면 3열 칸에 제목이 두세 글자밖에 안 들어가 열을 줄인다.
+int _minColumns(BuildContext context, TextStyle? style) {
+  final size = style?.fontSize ?? 12;
+  final ratio = MediaQuery.textScalerOf(context).scale(size) / size;
+  return ratio >= 2.5 ? 1 : (ratio >= 1.6 ? 2 : 3);
 }
 
 /// 글자 한 줄의 실제 높이(배율 반영). 글꼴 크기 x 줄 간격 어림은 큰 배율에서 모자란다.
