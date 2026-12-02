@@ -114,6 +114,15 @@ Future<void> addBook(String isbn, {required Genre genre}) async {
   }, ignoreDuplicates: true);
 }
 
+/// 이미 내 서재에 있는 책인지
+Future<bool> isOwned(String isbn) async =>
+    await supabase
+        .from('user_books')
+        .select('isbn')
+        .eq('isbn', isbn)
+        .maybeSingle() !=
+    null;
+
 /// 읽는 중과 완독 전부. 정렬은 화면이 한다.
 Future<List<MyBook>> myBooks() async {
   final (rows, sessions) = await (
@@ -121,7 +130,9 @@ Future<List<MyBook>> myBooks() async {
     supabase
         .from('reading_sessions')
         .select('isbn, ended_at')
-        .not('ended_at', 'is', null),
+        .not('ended_at', 'is', null)
+        // 최대 1000행이라 넘치면 오래된 것부터 버리도록 순서를 정한다
+        .order('ended_at', ascending: false),
   ).wait;
   return withLastRead(rows.map(MyBook.fromRow).toList(), [
     for (final s in sessions)

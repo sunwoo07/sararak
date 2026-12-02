@@ -120,4 +120,32 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.text('책1'), findsOneWidget);
   });
+
+  testWidgets('서재: 진행은 막대 대신 글로 읽힌다', (t) async {
+    final h = t.ensureSemantics();
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(loadBooks: () async => [b('1', pages: 200)]),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('25% 읽음')), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('서재: 가로로 넓으면 열을 늘린다', (t) async {
+    t.view.physicalSize = const Size(1000, 450);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: LibraryScreen(
+          loadBooks: () async => [for (var i = 0; i < 6; i++) b('$i')],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    // 6권이 한 줄에 놓인다
+    expect(t.getTopLeft(find.text('책5')).dy, t.getTopLeft(find.text('책0')).dy);
+  });
 }

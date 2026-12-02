@@ -42,3 +42,22 @@ Color weatherColor(Weather? w) => switch (w) {
   Weather.snow => const Color(0xFFDCE6F0),
   null => const Color(0xFFBDBDBD),
 };
+
+String weatherLabel(Weather? w) => switch (w) {
+  Weather.clear => '맑음',
+  Weather.cloudy => '흐림',
+  Weather.rain => '비',
+  Weather.snow => '눈',
+  null => '날씨 모름',
+};
+
+/// 띠를 볼 수 없는 사용자에게 줄 요약. 많은 날씨부터: "맑음 2회, 비 1회"
+String soundtrackSummary(Iterable<PastSession> s) {
+  final n = <Weather?, int>{};
+  for (final e in s) {
+    n[e.weather] = (n[e.weather] ?? 0) + 1;
+  }
+  final order = n.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  return [for (final e in order) '${weatherLabel(e.key)} ${e.value}회']
+      .join(', ');
+}

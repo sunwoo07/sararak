@@ -100,4 +100,17 @@ void main() {
     expect(weatherColor(Weather.snow), const Color(0xFFDCE6F0));
     expect(weatherColor(null), const Color(0xFFBDBDBD));
   });
+
+  test('soundtrackSummary는 많은 날씨부터 횟수를 센다', () {
+    final t = DateTime(2026);
+    expect(
+      soundtrackSummary([
+        _s('1', startedAt: t, weather: Weather.rain),
+        _s('2', startedAt: t, weather: Weather.clear),
+        _s('3', startedAt: t, weather: Weather.clear),
+        _s('4', startedAt: t),
+      ]),
+      '맑음 2회, 비 1회, 날씨 모름 1회',
+    );
+  });
 }

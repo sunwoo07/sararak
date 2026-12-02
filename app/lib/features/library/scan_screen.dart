@@ -1,3 +1,4 @@
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -21,6 +22,33 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   bool _done = false; // onDetect는 연달아 불리므로 한 번만 pop
+  bool _failed = false;
+  Key _scanner = UniqueKey();
+
+  // 설정에서 권한을 켜고 돌아오면 카메라를 새로 연다. 스캐너는 권한이 없으면 복귀를 무시한다.
+  // 권한 창은 앱을 숨기지 않으므로 onShow만 보면 거부 직후 다시 묻는 반복이 없다.
+  late final _life = AppLifecycleListener(
+    onShow: () {
+      if (_failed && mounted) {
+        setState(() {
+          _failed = false;
+          _scanner = UniqueKey();
+        });
+      }
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _life;
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
 
   void _onDetect(BarcodeCapture capture) {
     if (_done) return;
@@ -39,19 +67,57 @@ class _ScanScreenState extends State<ScanScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('바코드 스캔')),
       body: MobileScanner(
+        key: _scanner,
         onDetect: _onDetect,
-        errorBuilder: (context, error) => Center(
+        placeholderBuilder: (_) => const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('카메라를 쓸 수 없어요'),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('닫기'),
-              ),
-            ],
+            spacing: 16,
+            children: [CircularProgressIndicator(), Text('카메라를 켜는 중이에요')],
           ),
         ),
+        overlayBuilder: (context, _) => Align(
+          alignment: Alignment.bottomCenter,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Text(
+                    '책 뒷면의 바코드를 비춰 주세요',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        errorBuilder: (context, error) {
+          _failed = true;
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('카메라를 쓸 수 없어요'),
+                // 거부한 권한은 앱이 다시 물을 수 없어 설정에서 켜야 한다
+                if (error.errorCode == MobileScannerErrorCode.permissionDenied)
+                  FilledButton(
+                    onPressed: Geolocator.openAppSettings,
+                    child: const Text('설정에서 카메라 허용'),
+                  ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('닫기'),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

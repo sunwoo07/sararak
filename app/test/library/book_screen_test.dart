@@ -10,10 +10,19 @@ import 'package:sararak/features/session/session_controller.dart';
 import 'package:sararak/features/session/session_repository.dart';
 import 'package:sararak/features/sound/sound_types.dart';
 
-MyBook book({DateTime? finished, int? rating, String? review}) => MyBook(
+MyBook book({
+  DateTime? finished,
+  int? rating,
+  String? review,
+  String isbn = 'A',
+  int? pages,
+  Genre? genre,
+}) => MyBook(
+  genre: genre,
   rating: rating,
   review: review,
-  isbn: 'A',
+  pages: pages,
+  isbn: isbn,
   title: '제목',
   author: '저자',
   addedAt: DateTime(2026),
@@ -53,6 +62,9 @@ class _FakeActions implements BookActions {
 
   @override
   Future<void> finish(MyBook b) async => finished.add(b.isbn);
+
+  @override
+  Future<int> sessionCount(String isbn) async => 0;
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -208,5 +220,49 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('책을 찾을 수 없어요'), findsOneWidget);
     expect(find.text('다시 불러오기'), findsNothing);
+  });
+
+  testWidgets('책 상세: 세션이 없어도 세션 수와 시간, 전체 페이지를 보인다', (t) async {
+    await pump(t, b: book(pages: 300));
+    expect(find.text('읽는 중 | 세션 0회 | 총 0분 | 300쪽'), findsOneWidget);
+  });
+
+  testWidgets('책 상세: 직접 입력한 책에는 예스24 표기가 없다', (t) async {
+    await pump(t, b: book(isbn: 'manual-1'));
+    expect(find.textContaining('예스24'), findsNothing);
+  });
+
+  testWidgets('책 상세: 별점과 감상을 한 버튼으로 읽는다', (t) async {
+    final h = t.ensureSemantics();
+    await pump(t, b: book(finished: DateTime(2026, 2), rating: 2));
+    expect(find.bySemanticsLabel('별점 5개 중 2개'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('책 상세: 장르 창에 제목과 현재 장르 선택 상태', (t) async {
+    final h = t.ensureSemantics();
+    await pump(t, b: book(genre: Genre.mystery));
+    await t.tap(find.byType(PopupMenuButton<String>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('장르 변경'));
+    await t.pumpAndSettle();
+    expect(find.text('장르 변경'), findsOneWidget);
+    expect(
+      t
+          .widget<ListTile>(find.widgetWithText(ListTile, Genre.mystery.label))
+          .selected,
+      isTrue,
+    );
+    h.dispose();
+  });
+
+  testWidgets('책 상세: 기록이 없으면 삭제 확인에 기록 문구가 없다', (t) async {
+    await pump(t, actions: _FakeActions());
+    await t.tap(find.byType(PopupMenuButton<String>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('책 삭제'));
+    await t.pumpAndSettle();
+    expect(find.text('이 책을 지울까요?'), findsOneWidget);
+    expect(find.textContaining('읽은 기록'), findsNothing);
   });
 }

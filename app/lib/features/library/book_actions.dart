@@ -23,7 +23,7 @@ class BookActions {
   Future<void> setGenre(String isbn, Genre g) =>
       supabase.from('user_books').update({'genre': g.key}).eq('isbn', isbn);
 
-  /// 세션은 외래 키로 함께 지워지고 books 행은 남는다.
+  /// 세션은 외래 키로 함께 지워진다. books 행은 직접 입력한 책만 트리거가 지우고 공용 책은 남는다.
   Future<void> delete(String isbn) =>
       supabase.from('user_books').delete().eq('isbn', isbn);
 

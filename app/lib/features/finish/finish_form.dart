@@ -77,6 +77,7 @@ class _FinishFormState extends State<FinishForm> {
               for (var i = 1; i <= 5; i++)
                 IconButton(
                   tooltip: '별 $i개',
+                  isSelected: i <= _rating, // 채운 별을 스크린리더가 선택됨으로 읽는다
                   iconSize: 40,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
@@ -128,6 +129,7 @@ Future<void> showFinishSheet(
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
+  barrierLabel: '닫기', // 기본 번역은 '스크림'으로 읽힌다
   builder: (sheet) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
     child: SingleChildScrollView(

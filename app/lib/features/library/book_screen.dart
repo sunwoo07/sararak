@@ -14,10 +14,11 @@ import '../session/session_repository.dart';
 import '../sound/replay.dart';
 import '../sound/sound_types.dart';
 import '../session/open_session.dart';
+import 'add_book_screen.dart';
 import 'book_actions.dart';
 import 'book_repository.dart';
 import 'library_data.dart';
-import 'library_screen.dart' show ReloadButton;
+import '../../core/widgets/reload_button.dart';
 import 'soundtrack_strip.dart';
 
 typedef BookReplay = ({List<Track> music, Track? ambient});
@@ -79,8 +80,10 @@ class _BookScreenState extends ConsumerState<BookScreen> {
         appBar: AppBar(actions: [if (d != null) _menu(d)]),
         body: snap.error is _NotFound
             ? const Center(child: Text('책을 찾을 수 없어요'))
-            : snap.hasError
+            : snap.hasError && snap.connectionState == ConnectionState.done
             ? ReloadButton(onPressed: _reload)
+            : snap.hasError
+            ? const Center(child: CircularProgressIndicator())
             : d == null
             ? const Center(child: CircularProgressIndicator())
             : _body(d),
@@ -104,24 +107,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
   }
 
   Future<void> _pickGenre(MyBook b) async {
-    final g = await showModalBottomSheet<Genre>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final g in Genre.values)
-              ListTile(
-                leading: Icon(g.icon),
-                title: Text(g.label),
-                trailing: g == b.genre ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(sheet, g),
-              ),
-          ],
-        ),
-      ),
-    );
+    final g = await askGenre(context, title: '장르 변경', current: b.genre);
     if (g == null) return;
     await _run(() => ref.read(bookActionsProvider).setGenre(b.isbn, g));
   }
@@ -173,7 +159,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
       if (!mounted ||
           !await _confirm(
             '이 책을 지울까요?',
-            body: '읽은 기록 $n개도 함께 지워집니다.',
+            body: n == 0 ? null : '읽은 기록 $n개도 함께 지워집니다.',
             ok: '지우기',
           )) {
         return;
@@ -239,17 +225,17 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     final finished = b.finishedAt != null;
     final status = [
       finished ? '완독' : '읽는 중',
-      if (stats.count > 0) ...[
-        '세션 ${stats.count}회',
-        '총 ${formatReadTime(stats.total)}',
-      ],
+      '세션 ${stats.count}회',
+      '총 ${formatReadTime(stats.total)}',
+      if (b.pages != null) '${b.pages}쪽',
     ].join(' | ');
     final link = b.link;
     final rep = representative(d.sessions);
     final replay = d.replay;
     final lastMusic = replay?.music.lastOrNull;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      // 가로 모드 컷아웃과 아래 제스처 막대를 피한다
+      padding: const EdgeInsets.all(16) + MediaQuery.paddingOf(context),
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,7 +284,7 @@ class _BookScreenState extends ConsumerState<BookScreen> {
                     if (lastMusic != null) Text(lastMusic.title),
                     if (replay.ambient != null)
                       Text(
-                        replay.ambient!.title,
+                        replay.ambient!.label,
                         style: theme.textTheme.bodySmall,
                       ),
                   ],
@@ -334,26 +320,39 @@ class _BookScreenState extends ConsumerState<BookScreen> {
             child: const Text('별점 남기기'),
           )
         else
-          InkWell(
+          Semantics(
+            button: true,
+            label: [
+              b.rating == null ? '별점 없음' : '별점 5개 중 ${b.rating}개',
+              ?b.review,
+            ].join(', '),
+            hint: '고치기',
             onTap: () => _finishSheet(b),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Row(
-                  children: [
-                    for (var i = 1; i <= 5; i++)
-                      Icon(
-                        i <= (b.rating ?? 0) ? Icons.star : Icons.star_border,
-                      ),
-                  ],
-                ),
-                if (b.review != null) Text(b.review!),
-              ],
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () => _finishSheet(b),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Row(
+                    children: [
+                      for (var i = 1; i <= 5; i++)
+                        Icon(
+                          i <= (b.rating ?? 0) ? Icons.star : Icons.star_border,
+                        ),
+                    ],
+                  ),
+                  if (b.review != null) Text(b.review!),
+                ],
+              ),
             ),
           ),
-        const SizedBox(height: 24),
-        const Yes24Credit(),
+        // 직접 입력한 책은 예스24에서 온 정보가 아니다
+        if (!b.isbn.startsWith('manual-')) ...[
+          const SizedBox(height: 24),
+          const Yes24Credit(),
+        ],
       ],
     );
   }

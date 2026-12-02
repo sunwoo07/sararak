@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/book_cover.dart';
+import '../../core/widgets/reload_button.dart';
 import '../../core/widgets/yes24_credit.dart';
 import 'book_repository.dart';
 import 'library_data.dart';
@@ -9,18 +12,6 @@ import 'library_data.dart';
 /// 전체 페이지를 모르면 null, 알면 0~1로 자른 진행률
 double? progressValue(MyBook b) =>
     b.pages == null ? null : (b.currentPage / b.pages!).clamp(0.0, 1.0);
-
-/// 조회 실패 때 가운데 버튼. 서재와 책 상세가 함께 쓴다.
-class ReloadButton extends StatelessWidget {
-  const ReloadButton({super.key, required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: FilledButton(onPressed: onPressed, child: const Text('다시 불러오기')),
-  );
-}
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, this.loadBooks = myBooks});
@@ -88,14 +79,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
+        tooltip: '책 추가',
         onPressed: () => _push('/add'),
         child: const Icon(Icons.add),
       ),
       body: FutureBuilder(
         future: _books,
         builder: (context, snap) {
-          if (snap.hasError) return ReloadButton(onPressed: _reload);
-          final books = snap.data;
+          // 다시 불러오는 동안은 이전 오류 대신 스피너를 보인다
+          if (snap.hasError && snap.connectionState == ConnectionState.done) {
+            return ReloadButton(onPressed: _reload);
+          }
+          final books = snap.hasError ? null : snap.data;
           if (books == null) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -137,82 +132,109 @@ class _Grid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final small = Theme.of(context).textTheme.bodySmall;
-    return CustomScrollView(
-      slivers: [
-        if (books.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(child: Text(empty)),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverLayoutBuilder(
-              builder: (context, constraints) => SliverGrid.builder(
-                // 칸 높이 = 표지(2:3) + 진행 바 + 글자 두 줄. 글꼴 배율이 커져도 넘치지 않게 계산한다.
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 16,
-                  mainAxisExtent:
-                      (constraints.crossAxisExtent - 24) / 3 * 1.5 +
-                      8 + // 진행 바 6 + 반올림 여유 2
-                      2 * _lineHeight(context, small),
-                ),
-                itemCount: books.length,
-                itemBuilder: (context, i) {
-                  final b = books[i];
-                  final p = progress ? progressValue(b) : null;
-                  return InkWell(
-                    onTap: () => onOpen(b),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 글자가 계산보다 높으면 표지가 조금 줄어 넘치지 않는다
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (_, c) => Align(
-                              alignment: Alignment.topLeft,
-                              child: BookCover(
-                                url: b.coverUrl,
-                                width: c.maxWidth < c.maxHeight / 1.5
-                                    ? c.maxWidth
-                                    : c.maxHeight / 1.5,
+    // 가로 모드에서 왼쪽 컷아웃 안으로 들어가지 않게 한다
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: CustomScrollView(
+        slivers: [
+          if (books.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: Text(empty)),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.all(16),
+              sliver: SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  final w = constraints.crossAxisExtent;
+                  // 세로에서는 3열. 가로처럼 낮은 화면에서는 한 칸이 보이는 높이에 들어오도록 표지를 줄이고 열을 늘린다
+                  final target = min(
+                    150.0,
+                    constraints.viewportMainAxisExtent * 0.4,
+                  );
+                  final cols = max(3, ((w + 12) / (target + 12)).floor());
+                  return SliverGrid.builder(
+                    // 칸 높이 = 표지(2:3) + 진행 바 + 글자 두 줄. 글꼴 배율이 커져도 넘치지 않게 계산한다.
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 16,
+                      mainAxisExtent:
+                          (w - 12 * (cols - 1)) / cols * 1.5 +
+                          9 + // 진행 바 7 + 반올림 여유 2
+                          2 * _lineHeight(context, small),
+                    ),
+                    itemCount: books.length,
+                    itemBuilder: (context, i) {
+                      final b = books[i];
+                      final p = progress ? progressValue(b) : null;
+                      return InkWell(
+                        onTap: () => onOpen(b),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 글자가 계산보다 높으면 표지가 조금 줄어 넘치지 않는다
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (_, c) => Align(
+                                  alignment: Alignment.topLeft,
+                                  child: BookCover(
+                                    url: b.coverUrl,
+                                    width: c.maxWidth < c.maxHeight / 1.5
+                                        ? c.maxWidth
+                                        : c.maxHeight / 1.5,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        if (p != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: LinearProgressIndicator(
-                              value: p,
-                              minHeight: 2,
+                            if (p != null)
+                              // 칸 전체가 진행 막대로 읽히지 않게 막대 대신 글로 알린다
+                              Semantics(
+                                label: '${(p * 100).round()}% 읽음',
+                                child: ExcludeSemantics(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: LinearProgressIndicator(
+                                      value: p,
+                                      // 0%일 때도 트랙이 보이게
+                                      backgroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Text(
+                              b.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: small,
                             ),
-                          ),
-                        Text(
-                          b.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: small,
+                            Text(
+                              b.author ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: small,
+                            ),
+                          ],
                         ),
-                        Text(
-                          b.author ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: small,
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   );
                 },
               ),
             ),
+          const SliverToBoxAdapter(
+            // 아래쪽은 마지막 줄을 책 추가 버튼 위로 올릴 수 있게 비운다
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 88),
+              child: Yes24Credit(),
+            ),
           ),
-        const SliverToBoxAdapter(
-          child: Padding(padding: EdgeInsets.all(16), child: Yes24Credit()),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

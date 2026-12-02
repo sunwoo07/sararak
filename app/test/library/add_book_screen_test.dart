@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sararak/features/library/add_book_screen.dart';
@@ -19,6 +21,7 @@ Future<List<(String, Genre)>> _pump(WidgetTester tester) async {
       home: AddBookScreen(
         search: (_) async => [_hit],
         add: (isbn, {required genre}) async => added.add((isbn, genre)),
+        owned: (_) async => false,
       ),
     ),
   );
@@ -133,6 +136,7 @@ void main() {
           add: (isbn, {required genre}) async => added.add((isbn, genre)),
           scan: (_) async => _hit.isbn,
           lookup: (_) async => _hit,
+          owned: (_) async => false,
         ),
       ),
     );
@@ -142,5 +146,69 @@ void main() {
     await tester.tap(find.byIcon(Genre.mystery.icon).last);
     await tester.pumpAndSettle();
     expect(added, [(_hit.isbn, Genre.mystery)]);
+  });
+
+  testWidgets('이미 서재에 있는 책은 장르를 묻지 않고 안내한다', (tester) async {
+    final added = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddBookScreen(
+          search: (_) async => [_hit],
+          add: (isbn, {required genre}) async => added.add(isbn),
+          owned: (_) async => true,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '살인자');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('살인자의 기억법'));
+    await tester.pumpAndSettle();
+    expect(find.text('이미 서재에 있는 책이에요'), findsOneWidget);
+    expect(find.text('어떤 분위기의 책인가요?'), findsNothing);
+    expect(added, isEmpty);
+  });
+
+  testWidgets('검색이 실패하면 이전 결과를 지운다', (tester) async {
+    var fail = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddBookScreen(
+          search: (_) async => fail ? throw Exception() : [_hit],
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '살인자');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('살인자의 기억법'), findsOneWidget);
+    fail = true;
+    await tester.enterText(find.byType(TextField), 'c++');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('살인자의 기억법'), findsNothing);
+    expect(find.textContaining('불러오지 못했습니다'), findsOneWidget);
+    expect(find.textContaining('맞는 책이 없어요'), findsNothing);
+  });
+
+  testWidgets('늦게 온 이전 검색 응답은 버린다', (tester) async {
+    final slow = Completer<List<BookHit>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddBookScreen(
+          search: (q) => q == '느린' ? slow.future : Future.value(const []),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '느린');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '빠른');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    slow.complete([_hit]);
+    await tester.pumpAndSettle();
+    expect(find.text('살인자의 기억법'), findsNothing);
+    expect(find.text('"빠른"에 맞는 책이 없어요'), findsOneWidget);
   });
 }
