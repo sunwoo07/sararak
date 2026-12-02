@@ -1,0 +1,66 @@
+# main에서 app/pubspec.yaml의 version이 바뀌면 APK를 빌드해 v<버전> 릴리스(태그 포함)를 만든다.
+# 기본 토큰으로 단 태그는 다른 워크플로를 깨우지 못해 빌드까지 한 job에서 한다.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [app/pubspec.yaml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: |
+          ver="$(sed -nE 's/^version: *([^+ ]+).*/\1/p' app/pubspec.yaml)"
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          if gh release view "v$ver" >/dev/null 2>&1; then
+            echo "v$ver 릴리스가 이미 있음"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+          echo "flutter=$(jq -r .flutter app/.fvmrc)" >> "$GITHUB_OUTPUT"
+      - if: ${{ !steps.ver.outputs.skip }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: ${{ !steps.ver.outputs.skip }}
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.ver.outputs.flutter }}
+          cache: true
+      - if: ${{ !steps.ver.outputs.skip }}
+        working-directory: app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          # 키가 없으면 build.gradle이 디버그 키로 조용히 서명하므로 여기서 막는다.
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_PASSWORD KEY_ALIAS SUPABASE_URL SUPABASE_PUBLISHABLE_KEY; do
+            [ -n "${!v}" ] || { echo "시크릿 $v 없음"; exit 1; }
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=%s\n' \
+            "$RUNNER_TEMP/upload.p12" "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+          printf 'SUPABASE_URL=%s\nSUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > .env
+          flutter pub get
+          flutter build apk --release --split-per-abi --dart-define-from-file=.env
+      - if: ${{ !steps.ver.outputs.skip }}
+        run: |
+          ver="${{ steps.ver.outputs.ver }}"
+          mkdir out
+          for f in app/build/app/outputs/flutter-apk/app-*-release.apk; do
+            abi="${f##*/app-}"; cp "$f" "out/sararak-$ver-${abi%-release.apk}.apk"
+          done
+          # CHANGELOG.md에서 이 버전 절만 잘라 릴리스 본문으로 쓴다.
+          awk -v h="## $ver" '$0==h{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md에 ## $ver 절이 없음"; exit 1; }
+          gh release create "v$ver" out/*.apk --title "v$ver" --notes-file notes.md --target "$GITHUB_SHA"
