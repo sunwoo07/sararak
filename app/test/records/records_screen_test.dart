@@ -222,6 +222,46 @@ void main() {
     expect(find.text('새 책'), findsOneWidget);
   });
 
+  testWidgets('앱으로 돌아오면 바뀐 책 정보도 다시 읽는다', (t) async {
+    var title = '옛 제목';
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          replayPlayersProvider.overrideWithValue((
+            music: FakePlayer(),
+            ambient: FakePlayer(),
+          )),
+          sessionControllerProvider.overrideWith(NoSession.new),
+        ],
+        child: MaterialApp(
+          home: RecordsScreen(
+            now: () => today,
+            loadBooks: () async => [
+              MyBook(isbn: 'A', title: title, addedAt: DateTime(2026)),
+            ],
+            loadSessions: (from, to) async => [
+              sess('s1', DateTime(2026, 11, 17, 9)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.text('옛 제목'), findsOneWidget);
+    // 다른 탭에서 책을 고친 것처럼(장르도 같은 경로로 반영된다)
+    title = '새 제목';
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pump();
+    await t.pump();
+    expect(find.text('새 제목'), findsOneWidget);
+  });
+
   testWidgets('앱으로 돌아왔을 때 날짜가 바뀌었으면 새 달 오늘로 옮긴다', (t) async {
     await pump(t, const []);
     clock = DateTime(2026, 12, 1, 9);
