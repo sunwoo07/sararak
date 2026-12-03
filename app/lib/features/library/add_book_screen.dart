@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/book_cover.dart';
 import '../../core/widgets/yes24_credit.dart';
 import '../sound/sound_types.dart';
 import 'book_repository.dart';
@@ -223,9 +224,10 @@ class _AddBookScreenState extends State<AddBookScreen> {
             if (_busy) const LinearProgressIndicator(),
             for (final h in _hits)
               ListTile(
-                leading: h.coverUrl.isEmpty
-                    ? const Icon(Icons.menu_book)
-                    : Image.network(h.coverUrl, width: 40),
+                leading: BookCover(
+                  url: h.coverUrl.isEmpty ? null : h.coverUrl,
+                  width: 40,
+                ),
                 title: Text(h.title),
                 subtitle: Text(h.author),
                 enabled: !_busy,

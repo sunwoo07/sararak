@@ -7,9 +7,6 @@ import 'package:go_router/go_router.dart';
 
 import 'core/page_sound.dart';
 import 'features/library/book_repository.dart';
-import 'features/session/end_input.dart';
-import 'features/session/resume.dart';
-import 'features/session/session_clock.dart';
 import 'features/session/session_controller.dart';
 import 'features/sound/replay.dart';
 
@@ -23,24 +20,12 @@ Future<void> resumeOpenSession(BuildContext context, WidgetRef ref) async {
     if (row == null) return;
     final book = await myBook(row.isbn);
     if (book == null || !context.mounted) return;
-    final now = DateTime.now();
-    final stale = now.difference(row.startedAt) > staleAfter;
-    final action = decideResume(
-      row: row,
-      now: now,
-      lastPlayedAt: stale ? await repo.lastPlayedAt(row.id) : null,
-    );
+    final c = ref.read(sessionControllerProvider.notifier);
+    final stale = await c.staleEnd(row, book);
     if (!context.mounted || ref.read(sessionControllerProvider) != null) return;
-    switch (action) {
-      case EndStale(:final endedAt):
-        context.go(
-          '/session/end',
-          extra: EndArgs(row: row, book: book, endedAt: endedAt),
-        );
-      case ResumeSession():
-        await ref.read(sessionControllerProvider.notifier).restore(row, book);
-        if (context.mounted) context.push('/session/${row.isbn}');
-    }
+    if (stale != null) return context.go('/session/end', extra: stale);
+    await c.restore(row, book);
+    if (context.mounted) context.push('/session/${row.isbn}');
   } catch (_) {
     // 복구 실패는 화면 사용을 막지 않는다
   }

@@ -39,7 +39,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     try {
       final book = widget.book ?? await myBook(widget.isbn);
       if (book == null) throw StateError('서재에 없는 책');
-      await ref.read(sessionControllerProvider.notifier).begin(book);
+      final stale = await ref
+          .read(sessionControllerProvider.notifier)
+          .begin(book);
+      // 오래 열린 세션이 남아 있었다: 그 세션을 먼저 끝내고 이 책을 시작한다
+      if (stale != null && mounted) {
+        context.go('/session/end', extra: stale.withNext(book.isbn));
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }

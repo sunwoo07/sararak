@@ -57,6 +57,40 @@ void main() {
     expect(added, isEmpty);
   });
 
+  testWidgets('검색 결과 표지를 못 불러오면 책 아이콘', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddBookScreen(
+          search: (_) async => [
+            const BookHit(
+              isbn: '1',
+              title: '깨진 표지',
+              author: 'a',
+              coverUrl: 'https://example.invalid/x.jpg',
+            ),
+          ],
+          add: (isbn, {required genre}) async {},
+          owned: (_) async => false,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '깨진');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    // 테스트의 HTTP는 항상 실패한다: 오류 위젯 대신 자리 표시
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(ListTile),
+        matching: find.byIcon(Icons.menu_book),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('예스24 출처를 표기한다', (tester) async {
     await _pump(tester);
     expect(find.textContaining('예스24'), findsOneWidget);

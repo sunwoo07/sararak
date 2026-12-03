@@ -308,7 +308,11 @@ class _BookScreenState extends ConsumerState<BookScreen> {
               ),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => _finish(b),
+                  // 세션이 열린 책은 끝내기에서 페이지로 완독한다
+                  onPressed:
+                      ref.watch(sessionControllerProvider)?.book.isbn == b.isbn
+                      ? null
+                      : () => _finish(b),
                   child: const Text('완독 처리'),
                 ),
               ),

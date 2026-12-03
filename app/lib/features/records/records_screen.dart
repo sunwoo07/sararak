@@ -58,6 +58,8 @@ class _RecordsScreenState extends ConsumerState<RecordsScreen>
   void onReturn() => _onResume();
 
   void _onResume() {
+    // 다른 탭에서 장르나 제목을 바꿨을 수 있어 책도 다시 읽는다
+    _books = null;
     final now = _clock();
     if (DateUtils.isSameDay(now, _today)) return _reload();
     setState(() {
