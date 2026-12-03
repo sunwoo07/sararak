@@ -14,3 +14,7 @@ export function cellOf(lat: number, lon: number): string {
   const f = (x: number) => (Math.floor(x * 10) / 10).toFixed(1);
   return `${f(lat)},${f(lon)}`;
 }
+
+// 위경도 범위 검사. 범위 밖 좌표는 캐시 칸만 늘리고 OpenWeather 호출을 낭비한다
+export const validCoord = (lat: unknown, lon: unknown): boolean =>
+  typeof lat === "number" && typeof lon === "number" && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
