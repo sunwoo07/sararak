@@ -13,7 +13,8 @@ export function parseManual(body: unknown): Manual | null {
     a = author.trim() || null;
     if (a && a.length > 100) return null;
   }
-  if (pages != null && !(Number.isInteger(pages) && (pages as number) >= 1)) return null;
+  // 앱 입력칸(5자리)과 같은 상한. 넘기면 DB int 범위를 벗어나 502가 났다
+  if (pages != null && !(Number.isInteger(pages) && (pages as number) >= 1 && (pages as number) <= 99999)) return null;
   return { title: t, author: a, pages: (pages as number | null | undefined) ?? null };
 }
 

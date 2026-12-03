@@ -29,6 +29,8 @@ def validate(rows):
     for i, r in enumerate(rows, start=2):
         if not re.fullmatch(r"[A-Za-z0-9._-]+", r["file"]):
             fail(i, f"파일 이름 {r['file']!r}: 영문, 숫자, . _ - 만 (Storage URL용)")
+        if not r["title"].strip():
+            fail(i, "title이 비었다 (tracks.title은 not null)")
         if r["license"] not in LICENSES:
             fail(i, f"라이선스 {r['license']!r}는 쓸 수 없다 (CC0, CC BY만)")
         allowed = MOODS if r["kind"] == "music" else AMBIENTS if r["kind"] == "ambient" else None

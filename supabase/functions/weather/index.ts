@@ -1,8 +1,9 @@
-// POST {lat, lon} → {weather}. 실패하면 {weather: null}(앱은 날씨 없이 진행).
+// POST {lat, lon} → {weather}. 실패하면 {weather: null}(앱은 날씨 없이 진행). 좌표가 잘못되면 400, 한도를 넘으면 429.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireUser } from "../_shared/auth.ts";
 import { cors, preflight } from "../_shared/cors.ts";
-import { cellOf, weatherOf } from "./condition.ts";
+import { overQuota } from "../_shared/quota.ts";
+import { cellOf, validCoord, weatherOf } from "./condition.ts";
 
 const KEY = Deno.env.get("OPENWEATHER_API_KEY")!;
 const TTL_MS = 30 * 60 * 1000;
@@ -20,14 +21,11 @@ const json = (body: unknown, status = 200) =>
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
-  if (!(await requireUser(req, (jwt) => admin.auth.getUser(jwt)))) {
-    return json({ error: "unauthorized" }, 401);
-  }
+  const userId = await requireUser(req, (jwt) => admin.auth.getUser(jwt));
+  if (!userId) return json({ error: "unauthorized" }, 401);
   try {
     const { lat, lon } = await req.json();
-    if (typeof lat !== "number" || typeof lon !== "number") {
-      return json({ error: "lat, lon required" }, 400);
-    }
+    if (!validCoord(lat, lon)) return json({ error: "lat, lon required" }, 400);
     const cell = cellOf(lat, lon);
 
     const { data: hit } = await admin.from("weather_cache")
@@ -35,6 +33,8 @@ Deno.serve(async (req) => {
     if (hit && Date.now() - Date.parse(hit.fetched_at) < TTL_MS) {
       return json({ weather: hit.weather });
     }
+    // 캐시 적중은 세지 않고, OpenWeather를 부를 때만 센다
+    if (await overQuota(admin, userId, "weather")) return json({ weather: null }, 429);
 
     // 칸 중심 좌표로 조회해 정확한 위치를 외부로 보내지 않는다
     const [cLat, cLon] = cell.split(",").map((x) => Number(x) + 0.05);
