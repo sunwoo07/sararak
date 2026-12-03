@@ -64,6 +64,8 @@ class FakeRepo implements SessionRepository {
   @override
   Future<SessionRow?> openSession() async => open;
   @override
+  Future<DateTime?> lastPlayedAt(String id) async => null;
+  @override
   Future<MyBook?> book(String isbn) async =>
       MyBook(isbn: isbn, title: isbn, addedAt: DateTime(2026));
   @override
@@ -163,6 +165,42 @@ void main() {
     expect(repo.calls, isEmpty);
     expect(c.read(sessionControllerProvider)?.row.id, 'open-A');
     expect(c.read(sessionControllerProvider)?.book.isbn, 'A');
+  });
+
+  test('12시간 넘은 열린 세션은 이어 열지 않고 기기에 적던 값과 함께 끝내기로', () async {
+    final started = DateTime.now().subtract(const Duration(hours: 20));
+    final repo = FakeRepo()
+      ..open = SessionRow(
+        id: 'open-A',
+        isbn: 'A',
+        startedAt: started,
+        mood: Mood.calm,
+        dayPart: DayPart.night,
+        ambientKey: 'rain',
+      );
+    final store = MemStore()
+      ..v = const LocalSession(id: 'open-A', endPage: 42, liked: true);
+    final c = ProviderContainer(
+      overrides: [
+        sessionRepositoryProvider.overrideWithValue(repo),
+        sessionLocalProvider.overrideWithValue(store),
+        sessionAudioProvider.overrideWithValue(
+          SessionAudio(music: SilentPlayer(), ambient: SilentPlayer()),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+
+    final stale = await c
+        .read(sessionControllerProvider.notifier)
+        .begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026)));
+
+    expect(c.read(sessionControllerProvider), isNull);
+    expect(repo.calls, isEmpty);
+    expect(stale?.row.id, 'open-A');
+    // 곡 기록이 없으면 시작 + 1분에 끝난 것으로
+    expect(stale?.endedAt, started.add(const Duration(minutes: 1)));
+    expect((stale?.endPage, stale?.liked), (42, true));
   });
 
   test('복구와 시작이 겹쳐도 한 번만 시작한다', () async {
