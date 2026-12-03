@@ -42,3 +42,8 @@ Deno.test("createManual: 서재 저장이 실패하면 같은 isbn의 책 행을
   assertEquals(err, shelfErr);
   assertEquals(deleted, [["books", "isbn", inserted]]);
 });
+
+Deno.test("parseManual: 페이지 99999까지, 넘으면 null(DB int 넘침으로 502가 나지 않게)", () => {
+  assertEquals(parseManual({ title: "a", pages: 99999 })?.pages, 99999);
+  for (const pages of [100000, 2 ** 31, Number.MAX_SAFE_INTEGER]) assertEquals(parseManual({ title: "a", pages }), null);
+});
