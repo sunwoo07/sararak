@@ -19,9 +19,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   assert(_url != '' && _key != '', '--dart-define-from-file=.env 누락');
   await Supabase.initialize(url: _url, publishableKey: _key);
-  (await AudioSession.instance).configure(
-    const AudioSessionConfiguration.music(),
-  );
+  final session = await AudioSession.instance;
+  await session.configure(const AudioSessionConfiguration.music());
   final audio = await AudioService.init(
     builder: SessionAudio.new,
     config: const AudioServiceConfig(
@@ -32,6 +31,8 @@ Future<void> main() async {
       notificationColor: Palette.ribbon,
     ),
   );
+  session.interruptionEventStream.listen(audio.interrupted);
+  session.becomingNoisyEventStream.listen((_) => audio.pause());
   runApp(
     ProviderScope(
       overrides: [sessionAudioProvider.overrideWithValue(audio)],

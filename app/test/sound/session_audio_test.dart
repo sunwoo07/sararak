@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show LoopMode, ProcessingState;
 import 'package:sararak/features/sound/session_audio.dart';
@@ -123,11 +124,101 @@ void main() {
 
   test('알림 버튼은 등록된 세션 일시정지 동작을 부른다', () async {
     final audio = SessionAudio(music: FakePlayer(), ambient: FakePlayer());
-    var toggles = 0;
-    audio.onUserToggle = () async => toggles++;
+    final toggles = wire(audio);
+    await audio.start([track('1', 'u1')], null);
     await audio.pause();
     await audio.play();
-    expect(toggles, 2);
+    expect(toggles.length, 2);
+  });
+
+  test('play, pause는 이미 그 상태면 세션을 건드리지 않는다', () async {
+    final audio = SessionAudio(music: FakePlayer(), ambient: FakePlayer());
+    final toggles = wire(audio);
+    await audio.start([track('1', 'u1')], null);
+    await audio.play(); // 블루투스 연결 때 오는 자동 play
+    expect(toggles, isEmpty);
+    await audio.pause();
+    await audio.pause();
+    expect(toggles.length, 1);
+  });
+
+  test('세션이 끝난 뒤 온 play는 알림을 되살리지 않는다', () async {
+    final music = FakePlayer();
+    final audio = SessionAudio(music: music, ambient: FakePlayer());
+    wire(audio);
+    await audio.start([track('1', 'u1')], null);
+    await audio.pause();
+    audio.onUserToggle = null; // 컨트롤러 stop()
+    await audio.stopAll();
+    await audio.play();
+    expect(audio.playbackState.value.playing, isFalse);
+    expect(music.playing, isFalse);
+  });
+
+  test('알림을 쓸어 지워도(stop) 다시 재생하면 소리가 난다', () async {
+    final music = FakePlayer(), ambient = FakePlayer();
+    final audio = SessionAudio(music: music, ambient: ambient);
+    wire(audio);
+    await audio.start([track('1', 'u1')], track('a', 'ua'));
+    await audio.pause();
+    await audio.onNotificationDeleted();
+    await audio.play();
+    expect((music.playing, ambient.playing), (true, true));
+  });
+
+  test('전화가 오면 세션째 멈추고 끝나면 다시 튼다', () async {
+    final music = FakePlayer();
+    final audio = SessionAudio(music: music, ambient: FakePlayer());
+    final toggles = wire(audio);
+    await audio.start([track('1', 'u1')], null);
+    await audio.interrupted(
+      AudioInterruptionEvent(true, AudioInterruptionType.pause),
+    );
+    expect(toggles, [true]);
+    expect(audio.playbackState.value.playing, isFalse);
+    await audio.interrupted(
+      AudioInterruptionEvent(false, AudioInterruptionType.pause),
+    );
+    expect(toggles, [true, false]);
+    expect(music.playing, isTrue);
+  });
+
+  test('이미 멈춘 세션은 인터럽션이 끝나도 다시 틀지 않는다', () async {
+    final audio = SessionAudio(music: FakePlayer(), ambient: FakePlayer());
+    final toggles = wire(audio);
+    await audio.start([track('1', 'u1')], null);
+    await audio.pause();
+    await audio.interrupted(
+      AudioInterruptionEvent(true, AudioInterruptionType.pause),
+    );
+    await audio.interrupted(
+      AudioInterruptionEvent(false, AudioInterruptionType.pause),
+    );
+    expect(toggles, [true]);
+  });
+
+  test('환경음만 있는 세션도 알림이 뜬다', () async {
+    final audio = SessionAudio(music: FakePlayer(), ambient: FakePlayer());
+    await audio.start([], track('a', 'ua'), book: '군주론');
+    expect(audio.mediaItem.value?.artist, '사라락 | 군주론');
+    expect(audio.playbackState.value.playing, isTrue);
+  });
+
+  test('모든 곡 실패 직후 늦게 온 오류가 재시도를 겹쳐 걸지 않는다', () async {
+    final music = _LateErrorPlayer(failUrls: {'u1', 'u2'});
+    var retries = 0;
+    final audio = SessionAudio(
+      music: music,
+      ambient: FakePlayer(),
+      retryDelay: (_) {
+        retries++;
+        return const Duration(seconds: 1);
+      },
+    );
+    await audio.start([track('1', 'u1'), track('2', 'u2')], null);
+    await pumpEventQueue();
+    expect((retries, music.loads), (1, 2));
+    await audio.stopAll();
   });
 
   test('플레이어 오류 스트림이 상태 스트림의 오류로 합쳐지고 같은 상태는 한 번만', () async {
@@ -203,4 +294,32 @@ void main() {
     expect(music.playing, isTrue);
     await audio.stopAll();
   });
+}
+
+/// 컨트롤러처럼 세션 일시정지를 뒤집는다. 기록은 멈춤(true), 재개(false).
+List<bool> wire(SessionAudio audio) {
+  var paused = false;
+  final log = <bool>[];
+  audio.onUserToggle = () async {
+    paused = !paused;
+    log.add(paused);
+    paused ? await audio.pauseAll() : await audio.resumeAll();
+  };
+  return log;
+}
+
+/// 곡을 모두 실패한 뒤 stop 중에 늦은 오류가 한 번 온다
+class _LateErrorPlayer extends FakePlayer {
+  _LateErrorPlayer({super.failUrls});
+  var _late = true;
+
+  @override
+  Future<void> stop() async {
+    if (_late) {
+      _late = false;
+      super.fail();
+      await pumpEventQueue();
+    }
+    await super.stop();
+  }
 }

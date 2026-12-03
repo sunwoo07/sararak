@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'sound_types.dart';
@@ -20,7 +21,8 @@ abstract class Player {
 }
 
 class JustAudioPlayer implements Player {
-  final _p = AudioPlayer();
+  // 이어폰 분리, 전화는 SessionAudio가 세션째 멈춘다(플레이어만 멈추면 세션은 재생 중으로 남는다)
+  final _p = AudioPlayer(handleInterruptions: false);
 
   @override
   Future<void> setUrl(String url) => _p.setUrl(url);
@@ -139,6 +141,11 @@ class SessionAudio extends BaseAudioHandler {
     if (ambient != null) await _openAmbient();
     if (_list.isEmpty) {
       _current.add(null);
+      // 환경음만 있어도 알림과 포그라운드 서비스가 있어야 백그라운드에서 이어진다
+      if (ambient != null) {
+        mediaItem.add(_item(ambient.id, ambient.title));
+        await _syncMusic();
+      }
       return;
     }
     await _playFrom(0);
@@ -183,15 +190,7 @@ class SessionAudio extends BaseAudioHandler {
         }
         _musicFails = 0;
         _current.add(t);
-        mediaItem.add(
-          MediaItem(
-            id: t.id,
-            title: t.title,
-            artist: _book == null ? '사라락' : '사라락 | $_book',
-            album: t.artist,
-            artUri: _cover,
-          ),
-        );
+        mediaItem.add(_item(t.id, t.title, album: t.artist));
         await _syncMusic();
         return;
       }
@@ -199,12 +198,23 @@ class SessionAudio extends BaseAudioHandler {
       _loading = false;
     }
     _current.add(null);
+    // 아래 await 동안 늦게 온 오류가 _next()로 한 번 더 돌지 않게 타이머를 먼저 건다
+    _musicRetry?.cancel();
+    if (_list.isNotEmpty) {
+      final from = _i;
+      _musicRetry = Timer(retryDelay(++_musicFails), () => _playFrom(from));
+    }
     await _music.stop();
     _musicPlaying.add(false);
-    if (_list.isEmpty) return;
-    final from = _i;
-    _musicRetry = Timer(retryDelay(++_musicFails), () => _playFrom(from));
   }
+
+  MediaItem _item(String id, String title, {String? album}) => MediaItem(
+    id: id,
+    title: title,
+    artist: _book == null ? '사라락' : '사라락 | $_book',
+    album: album,
+    artUri: _cover,
+  );
 
   Future<void> _next() async {
     if (_list.isEmpty) return;
@@ -273,13 +283,36 @@ class SessionAudio extends BaseAudioHandler {
     );
   }
 
-  /// 알림, 이어폰 버튼이 세션 일시정지와 같게 동작하도록 컨트롤러가 등록한다
+  /// 알림, 이어폰 버튼이 세션 일시정지와 같게 동작하도록 컨트롤러가 등록한다.
+  /// 세션이 없으면 null이고 그때 오는 버튼은 무시한다(끝난 세션의 알림을 되살리지 않게).
   Future<void> Function()? onUserToggle;
 
+  // play, pause는 방향이 있다: 이미 그 상태면 무시(블루투스 연결 때 오는 play에 세션이 멈추지 않게)
   @override
-  Future<void> play() => onUserToggle?.call() ?? resumeAll();
+  Future<void> play() async {
+    if (_paused) await onUserToggle?.call();
+  }
+
   @override
-  Future<void> pause() => onUserToggle?.call() ?? pauseAll();
+  Future<void> pause() async {
+    if (!_paused) await onUserToggle?.call();
+  }
+
+  // 알림을 쓸어 지우면 audio_service가 stop을 부른다. 세션을 끝내는 건 컨트롤러만 하므로 멈추기만 한다.
   @override
-  Future<void> stop() => stopAll();
+  Future<void> stop() => pause();
+
+  bool _resumeAfterInterruption = false;
+
+  /// 전화, 다른 앱 재생: 세션째 멈추고, 끝나면 그 때문에 멈춘 경우만 다시 튼다
+  Future<void> interrupted(AudioInterruptionEvent e) async {
+    if (e.type == AudioInterruptionType.duck) return; // 소리 줄이기는 OS가 한다
+    if (e.begin) {
+      _resumeAfterInterruption = !_paused && onUserToggle != null;
+      await pause();
+    } else if (_resumeAfterInterruption) {
+      _resumeAfterInterruption = false;
+      if (e.type == AudioInterruptionType.pause) await play();
+    }
+  }
 }
