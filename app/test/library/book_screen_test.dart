@@ -174,6 +174,14 @@ void main() {
     expect(item.enabled, isFalse);
   });
 
+  testWidgets('책 상세: 열린 세션의 책이면 완독 처리가 비활성', (t) async {
+    await pump(t, open: true, sessions: [past()]);
+    final btn = t.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, '완독 처리'),
+    );
+    expect(btn.onPressed, isNull);
+  });
+
   testWidgets('책 상세: 완독 책에는 이어 읽기가 없다', (t) async {
     await pump(t, b: book(finished: DateTime(2026, 2)));
     expect(find.text('이어 읽기'), findsNothing);
