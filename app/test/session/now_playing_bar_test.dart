@@ -84,4 +84,13 @@ void main() {
     await pump(t, state(hasMusic: false));
     expect(find.text('음악 없이 읽는 중'), findsOneWidget);
   });
+
+  testWidgets('빠르게 두 번 눌러도 세션 화면은 한 겹', (t) async {
+    await pump(t, state());
+    // 첫 탭의 화면 전환이 그려지기 전에 다시 누른다
+    await t.tap(find.text('책 제목'));
+    await t.tap(find.text('책 제목'));
+    await t.pumpAndSettle();
+    expect(find.text('세션 A', skipOffstage: false), findsOneWidget);
+  });
 }

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/lp_disc.dart';
+import 'open_session.dart';
 import 'session_controller.dart';
 
 /// 세션이 열린 채 홈에 있을 때 아래에 뜨는 작은 막대. 누르면 세션 화면으로 돌아간다.
@@ -24,7 +24,7 @@ class NowPlayingBar extends ConsumerWidget {
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => context.push('/session/${s.book.isbn}'),
+            onTap: () => openSession(context, s.book.isbn, book: s.book),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
               child: Row(
