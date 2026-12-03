@@ -18,3 +18,10 @@
 - 새 테마(라이트, 다크), 앱 아이콘, 홈 화면의 앱 이름 "사라락"
 - 릴리스 APK(`fvm flutter build apk --release --dart-define-from-file=.env`)를 설치해 위 항목이 그대로 되는지
 - 시스템 글꼴을 가장 크게 해도 서재 격자, 홈 카드, 잔디가 넘치지 않는다
+
+## 2. 버그 (2026-12-03 점검 후 남은 것)
+
+- 1.0.2 APK 릴리스가 없다. 저장소에 Actions 시크릿 6개(`docs/TECH.md` 릴리스 빌드)를 등록하고 main에서 workflow_dispatch로 한 번 돌린다. 로그에 "v1.0.2 태그가 이미 있어 그 커밋을 빌드함"이 찍히고 릴리스가 6997e44 태그에 붙는지 본다. 기능 브랜치에서 돌리면 job이 skipped여야 한다
+- 서버 배포: `supabase db push`(api_quota 마이그레이션) 다음에 `supabase functions deploy book weather`. 배포한 날의 YES24 사용 횟수는 0부터 다시 센다
+- Android 하드웨어 PLAY, PAUSE 키(블루투스 연결 시 자동 재생 등)는 여전히 토글이다. audio_service 0.18.19가 KEYCODE_MEDIA_PLAY/PAUSE를 방향 없는 `MediaButton.media`로 넘긴다(`AudioService.java` eventToButton). 알림 버튼과 iOS는 방향이 지켜진다. 고치려면 라이브러리 패치나 업데이트가 필요하다
+- 기기에서 아직 못 본 수정: 환경음만 있는 세션의 알림(곡 없는 무드가 필요), 12시간 지난 세션 처리(DB의 started_at 조작 필요), 기록 탭 장르 갱신, 오프라인 검색 결과 표지, 이어폰 분리(adb로 AUDIO_BECOMING_NOISY를 보낼 수 없음, 실기기에서)
