@@ -9,6 +9,9 @@ import 'sound_types.dart';
 final _cache = WeatherCache(_uncached);
 Future<Weather?> currentWeather() => _cache.get();
 
+/// 5초를 넘겨 늦게 도착한 날씨. 그사이 날씨 없이 시작한 세션이 받아 기록한다.
+Stream<Weather> get lateWeather => _cache.late;
+
 /// 홈에서 미리 받아 "읽기 시작"이 날씨를 기다리지 않게 한다.
 /// 권한을 아직 받지 않았으면 묻지 않는다(권한 창은 읽기 시작 때).
 Future<void> prefetchWeather() async {
@@ -28,6 +31,15 @@ class WeatherCache {
   final DateTime Function() _now;
   Future<Weather?>? _f;
   DateTime? _until; // 받는 중이면 null
+  final _late = StreamController<Weather>.broadcast();
+  Stream<Weather> get late => _late.stream;
+
+  /// 기다리기를 포기한 뒤 도착한 날씨. 실패로 기억하지 않고 30분 쓴다.
+  void arrived(Weather w) {
+    _f = Future.value(w);
+    _until = _now().add(const Duration(minutes: 30));
+    _late.add(w);
+  }
 
   Future<Weather?> get() {
     final f = _f, until = _until;
@@ -49,7 +61,15 @@ class WeatherCache {
 Future<Weather?> _uncached() async {
   try {
     if (!await _allowed()) return null;
-    return await _fetch().timeout(const Duration(seconds: 5));
+    final f = _fetch();
+    return await f.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        // 첫 위치 잡기는 5초를 넘기기도 한다. 받던 것은 버리지 않는다
+        f.then((w) => w == null ? null : _cache.arrived(w), onError: (_) {});
+        return null;
+      },
+    );
   } catch (_) {
     return null;
   }
