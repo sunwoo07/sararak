@@ -158,6 +158,18 @@ class SessionController extends Notifier<SessionState?> {
     _local = LocalSession(id: row.id);
     await _store.write(_local);
     await _play(row, book, catalog, ambient);
+    if (weather == null) unawaited(_recordLateWeather(row.id));
+  }
+
+  /// 날씨가 늦게 오면 곡은 그대로 두고 기록과 아이콘에만 남긴다
+  Future<void> _recordLateWeather(String id) async {
+    final w = await lateWeather.first;
+    final s = state;
+    if (s == null || s.row.id != id) return;
+    state = s.copyWith(row: s.row.withWeather(w));
+    try {
+      await _repo.setWeather(id, w);
+    } catch (_) {}
   }
 
   Future<void> _restore(SessionRow row, MyBook book) async {

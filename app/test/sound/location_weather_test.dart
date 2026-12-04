@@ -52,4 +52,22 @@ void main() {
     await c.get();
     expect(calls, 3);
   });
+
+  test('늦게 도착한 날씨는 실패 기억을 덮고 알린다', () async {
+    var now = DateTime(2026, 12, 2, 12);
+    var calls = 0;
+    final c = WeatherCache(() async {
+      calls++;
+      return null;
+    }, now: () => now);
+
+    expect(await c.get(), isNull);
+    final heard = c.late.first;
+    c.arrived(Weather.rain);
+    expect(await heard, Weather.rain);
+    expect(await c.get(), Weather.rain);
+    now = now.add(const Duration(minutes: 29));
+    expect(await c.get(), Weather.rain);
+    expect(calls, 1);
+  });
 }

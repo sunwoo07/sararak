@@ -47,6 +47,20 @@ class SessionRow {
         pausedAt: pausedAt,
       );
 
+  SessionRow withWeather(Weather w) => SessionRow(
+    id: id,
+    isbn: isbn,
+    startedAt: startedAt,
+    mood: mood,
+    dayPart: dayPart,
+    ambientKey: ambientKey,
+    ambientId: ambientId,
+    startPage: startPage,
+    weather: w,
+    pausedMs: pausedMs,
+    pausedAt: pausedAt,
+  );
+
   factory SessionRow.fromRow(Map<String, dynamic> r) {
     DateTime? t(String k) => r[k] == null ? null : DateTime.parse(r[k]);
     return SessionRow(
@@ -175,6 +189,11 @@ class SessionRepository {
   }
 
   Future<books.MyBook?> book(String isbn) => books.myBook(isbn);
+
+  Future<void> setWeather(String id, Weather w) => supabase
+      .from('reading_sessions')
+      .update({'weather': w.key})
+      .eq('id', id);
 
   Future<void> setPaused(
     String id, {
