@@ -68,6 +68,7 @@ class SessionController extends Notifier<SessionState?> {
   SessionAudio get _audio => ref.read(sessionAudioProvider);
   SessionRepository get _repo => ref.read(sessionRepositoryProvider);
   SessionLocalStore get _store => ref.read(sessionLocalProvider);
+  WeatherCache get _weather => ref.read(weatherCacheProvider);
 
   /// 끝내기 저장에 실패하고 나갔다 돌아온 경우 적던 값
   LocalSession? _local;
@@ -130,8 +131,11 @@ class SessionController extends Notifier<SessionState?> {
   Future<void> _begin(MyBook book) async {
     final now = DateTime.now();
     final part = dayPartOf(now);
+    // late는 지난 이벤트를 다시 주지 않으니 날씨를 묻기 전에 구독한다
+    // (세션 저장과 음원 열기를 기다리는 사이에 도착해도 놓치지 않게)
+    final late = _weather.late.first;
     final (weather, ratings, catalog, rules) = await (
-      currentWeather(),
+      _weather.get(),
       _repo.myRatings(),
       _repo.catalog(),
       _loadRules(),
@@ -158,15 +162,18 @@ class SessionController extends Notifier<SessionState?> {
     _local = LocalSession(id: row.id);
     await _store.write(_local);
     await _play(row, book, catalog, ambient);
-    if (weather == null) unawaited(_recordLateWeather(row.id));
+    if (weather == null) unawaited(_recordLateWeather(row.id, late));
   }
 
   /// 날씨가 늦게 오면 곡은 그대로 두고 기록과 아이콘에만 남긴다
-  Future<void> _recordLateWeather(String id) async {
-    final w = await lateWeather.first;
+  Future<void> _recordLateWeather(String id, Future<Weather> late) async {
+    final w = await late;
     final s = state;
     if (s == null || s.row.id != id) return;
-    state = s.copyWith(row: s.row.withWeather(w));
+    final r = s.row;
+    state = s.copyWith(
+      row: r.copyWith(pausedMs: r.pausedMs, pausedAt: r.pausedAt, weather: w),
+    );
     try {
       await _repo.setWeather(id, w);
     } catch (_) {}

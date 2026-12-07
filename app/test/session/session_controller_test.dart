@@ -7,6 +7,7 @@ import 'package:sararak/features/library/book_repository.dart';
 import 'package:sararak/features/session/session_controller.dart';
 import 'package:sararak/features/session/session_local.dart';
 import 'package:sararak/features/session/session_repository.dart';
+import 'package:sararak/features/sound/location_weather.dart';
 import 'package:sararak/features/sound/session_audio.dart';
 import 'package:sararak/features/sound/sound_types.dart';
 
@@ -38,11 +39,23 @@ final openRow = SessionRow(
   ambientKey: 'rain',
 );
 
+/// 음원을 여는 동안 [onOpen]을 부른다
+class OpeningPlayer extends SilentPlayer {
+  OpeningPlayer(this.onOpen);
+  final void Function() onOpen;
+  @override
+  Future<void> setUrl(String u) async => onOpen();
+}
+
 class FakeRepo implements SessionRepository {
   final calls = <String>[];
   SessionRow? open = openRow;
   String? createdAmbientId;
   bool failSetPaused = false;
+  Weather? weatherSet;
+
+  @override
+  Future<void> setWeather(String id, Weather w) async => weatherSet = w;
 
   @override
   Future<void> setPaused(
@@ -145,6 +158,36 @@ void main() {
     final picked = repo.tracks.firstWhere((t) => t.id == repo.createdAmbientId);
     expect(title, picked.label);
     expect(title, isNot(contains('환경음'))); // 원제가 아니라 한국어 이름
+  });
+  test('음원을 여는 사이에 늦게 온 날씨도 세션에 남긴다', () async {
+    final weather = WeatherCache(() async => null);
+    final repo = FakeRepo()
+      ..open = null
+      ..tracks = [
+        const Track(id: 'm', kind: 'music', title: 'm', url: 'u', moods: []),
+      ];
+    final c = ProviderContainer(
+      overrides: [
+        sessionRepositoryProvider.overrideWithValue(repo),
+        sessionLocalProvider.overrideWithValue(MemStore()),
+        weatherCacheProvider.overrideWithValue(weather),
+        sessionAudioProvider.overrideWithValue(
+          SessionAudio(
+            music: OpeningPlayer(() => weather.arrived(Weather.rain)),
+            ambient: SilentPlayer(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+
+    await c
+        .read(sessionControllerProvider.notifier)
+        .begin(MyBook(isbn: 'B', title: 'B', addedAt: DateTime(2026)));
+    await pumpEventQueue();
+
+    expect(repo.weatherSet, Weather.rain);
+    expect(c.read(sessionControllerProvider)?.row.weather, Weather.rain);
   });
   test('열린 세션이 있으면 다른 책을 눌러도 새 세션을 만들지 않고 이어간다', () async {
     final repo = FakeRepo();

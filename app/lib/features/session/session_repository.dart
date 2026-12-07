@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../main.dart';
+import '../library/book_actions.dart';
 import '../library/book_repository.dart' as books;
 import '../sound/matching.dart';
 import '../sound/sound_types.dart';
@@ -32,22 +33,12 @@ class SessionRow {
   final Weather? weather;
   final DayPart dayPart;
 
-  SessionRow copyWith({required int pausedMs, required DateTime? pausedAt}) =>
-      SessionRow(
-        id: id,
-        isbn: isbn,
-        startedAt: startedAt,
-        mood: mood,
-        dayPart: dayPart,
-        ambientKey: ambientKey,
-        ambientId: ambientId,
-        startPage: startPage,
-        weather: weather,
-        pausedMs: pausedMs,
-        pausedAt: pausedAt,
-      );
-
-  SessionRow withWeather(Weather w) => SessionRow(
+  /// 멈춤 값은 null(멈추지 않음)도 뜻이 있어 늘 받는다
+  SessionRow copyWith({
+    required int pausedMs,
+    required DateTime? pausedAt,
+    Weather? weather,
+  }) => SessionRow(
     id: id,
     isbn: isbn,
     startedAt: startedAt,
@@ -56,7 +47,7 @@ class SessionRow {
     ambientKey: ambientKey,
     ambientId: ambientId,
     startPage: startPage,
-    weather: w,
+    weather: weather ?? this.weather,
     pausedMs: pausedMs,
     pausedAt: pausedAt,
   );
@@ -190,10 +181,8 @@ class SessionRepository {
 
   Future<books.MyBook?> book(String isbn) => books.myBook(isbn);
 
-  Future<void> setWeather(String id, Weather w) => supabase
-      .from('reading_sessions')
-      .update({'weather': w.key})
-      .eq('id', id);
+  Future<void> setWeather(String id, Weather w) =>
+      supabase.from('reading_sessions').update({'weather': w.key}).eq('id', id);
 
   Future<void> setPaused(
     String id, {
@@ -258,10 +247,8 @@ class SessionRepository {
       .update({'current_page': page})
       .eq('isbn', isbn);
 
-  Future<void> markFinished(String isbn) => supabase
-      .from('user_books')
-      .update({'finished_at': DateTime.now().toUtc().toIso8601String()})
-      .eq('isbn', isbn);
+  /// 책 화면의 완독과 같은 쓰기(현재 페이지도 끝으로)
+  Future<void> markFinished(books.MyBook b) => const BookActions().finish(b);
 
   /// 평가한 세션의 (고른 무드, 좋아요 여부)
   Future<List<({Mood mood, bool liked})>> myRatings() async {
