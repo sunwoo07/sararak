@@ -170,7 +170,10 @@ class SessionController extends Notifier<SessionState?> {
     final w = await late;
     final s = state;
     if (s == null || s.row.id != id) return;
-    state = s.copyWith(row: s.row.withWeather(w));
+    final r = s.row;
+    state = s.copyWith(
+      row: r.copyWith(pausedMs: r.pausedMs, pausedAt: r.pausedAt, weather: w),
+    );
     try {
       await _repo.setWeather(id, w);
     } catch (_) {}

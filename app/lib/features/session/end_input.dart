@@ -82,9 +82,11 @@ Future<bool> saveSession({
     );
   }
   if (endPage == null) return false;
-  await repo.setCurrentPage(book.isbn, endPage);
   final pages = book.pages;
-  if (pages == null || endPage < pages) return false;
-  await repo.markFinished(book.isbn);
+  if (pages == null || endPage < pages) {
+    await repo.setCurrentPage(book.isbn, endPage);
+    return false;
+  }
+  await repo.markFinished(book);
   return true;
 }

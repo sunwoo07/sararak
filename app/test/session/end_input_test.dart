@@ -26,7 +26,7 @@ class FakeRepo implements SessionRepository {
   Future<void> setCurrentPage(String isbn, int page) async =>
       calls.add('setCurrentPage $page');
   @override
-  Future<void> markFinished(String isbn) async => calls.add('markFinished');
+  Future<void> markFinished(MyBook b) async => calls.add('markFinished');
   @override
   dynamic noSuchMethod(Invocation i) =>
       throw UnimplementedError('${i.memberName}');
@@ -84,7 +84,7 @@ void main() {
       endedAt: t0.add(const Duration(seconds: 59)),
       endPage: 280,
     );
-    expect(repo.calls, ['discard', 'setCurrentPage 280', 'markFinished']);
+    expect(repo.calls, ['discard', 'markFinished']);
     expect(done, isTrue);
   });
 
@@ -108,7 +108,7 @@ void main() {
       endedAt: t0.add(const Duration(minutes: 30)),
       endPage: 280,
     );
-    expect(repo.calls, ['finish', 'setCurrentPage 280', 'markFinished']);
+    expect(repo.calls, ['finish', 'markFinished']);
     expect(done, isTrue);
   });
 
