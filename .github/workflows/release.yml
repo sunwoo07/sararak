@@ -52,6 +52,8 @@ jobs:
             "$RUNNER_TEMP/upload.p12" "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
           printf 'SUPABASE_URL=%s\nSUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" > .env
           flutter pub get
+          flutter analyze
+          flutter test
           flutter build apk --release --split-per-abi --dart-define-from-file=.env
       - if: ${{ !steps.ver.outputs.skip }}
         run: |

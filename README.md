@@ -171,6 +171,30 @@ python tools/tracks/analyze.py manifest.csv audio/ > seed.sql   # 형식은 tool
 - 날씨: [OpenWeatherMap](https://openweathermap.org)
 - 음원과 효과음: 제목, 작가, 라이선스는 [ATTRIBUTION.md](ATTRIBUTION.md)와 앱의 크레딧 화면에 있습니다.
 
+### 주요 오픈소스
+
+| 이름 | 쓰는 곳 | 라이선스 |
+|---|---|---|
+| [Flutter](https://flutter.dev) | 앱 전체 | BSD-3-Clause |
+| [supabase_flutter](https://pub.dev/packages/supabase_flutter) | 로그인, DB, 음원 저장소 연결 | MIT |
+| [just_audio](https://pub.dev/packages/just_audio), [audio_session](https://pub.dev/packages/audio_session), [audio_service](https://pub.dev/packages/audio_service) | 연주곡과 환경음 재생, 백그라운드 재생 | MIT |
+| [mobile_scanner](https://pub.dev/packages/mobile_scanner) | ISBN 바코드 인식 | BSD-3-Clause |
+| [geolocator](https://pub.dev/packages/geolocator) | 날씨 조회용 위치 | MIT |
+| [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) | 상태 관리 | MIT |
+| [go_router](https://pub.dev/packages/go_router), [url_launcher](https://pub.dev/packages/url_launcher), [shared_preferences](https://pub.dev/packages/shared_preferences), [material_ui](https://pub.dev/packages/material_ui) | 화면 이동, 외부 링크, 설정 저장, UI | BSD-3-Clause |
+| [cupertino_icons](https://pub.dev/packages/cupertino_icons) | 아이콘 | MIT |
+| [librosa](https://librosa.org) | 음원 분석 스크립트(`tools/tracks`) | ISC |
+
+전체 목록과 원문은 앱의 라이선스 화면에서 볼 수 있습니다. 버전은 `app/pubspec.lock`에 있습니다.
+
+## AI 도구 사용
+
+개발에 [Claude Code](https://claude.com/claude-code)(Claude Opus 5.5)를 썼습니다.
+
+- 범위: 구현 계획 작성(`docs/superpowers/`), 코드 작성과 리팩터링, 테스트 작성, 코드 리뷰, 문서 초안.
+- 표시: AI가 함께 작성한 커밋에는 `Co-Authored-By: Claude` 줄이 붙어 있습니다(`git log --grep=Co-Authored-By`).
+- 검토: 기획, 선곡 규칙, 음원 선별은 팀이 정했습니다. AI가 만든 변경은 팀원이 읽고 테스트를 통과시킨 뒤, iOS 시뮬레이터와 Android 에뮬레이터에서 직접 눌러 확인하고 커밋했습니다.
+
 ## 라이선스
 
 코드는 [MIT](LICENSE)입니다. 음원과 효과음은 각자의 라이선스(CC0, CC BY)를 따르며 [ATTRIBUTION.md](ATTRIBUTION.md)에 적혀 있습니다.
