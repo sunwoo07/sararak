@@ -2,7 +2,7 @@ name: sararak
 description: "책 장르·날씨·시간대에 맞춘 배경음 독서 앱"
 publish_to: 'none'
 
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: ^3.13.7
