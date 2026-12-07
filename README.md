@@ -170,3 +170,7 @@ python tools/tracks/analyze.py manifest.csv audio/ > seed.sql   # 형식은 tool
 - 도서 정보: [YES24 Open API](https://www.yes24.com)
 - 날씨: [OpenWeatherMap](https://openweathermap.org)
 - 음원과 효과음: 제목, 작가, 라이선스는 [ATTRIBUTION.md](ATTRIBUTION.md)와 앱의 크레딧 화면에 있습니다.
+
+## 라이선스
+
+코드는 [MIT](LICENSE)입니다. 음원과 효과음은 각자의 라이선스(CC0, CC BY)를 따르며 [ATTRIBUTION.md](ATTRIBUTION.md)에 적혀 있습니다.

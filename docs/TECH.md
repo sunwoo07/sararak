@@ -16,7 +16,7 @@ python tools/tracks/analyze.py manifest.csv audio/ > seed.sql   # 음원 등록 
 
 - `app/`: Flutter 앱. 패키지명 `sararak`, Android ID `app.sararak.sararak`. 플랫폼은 android, ios, web만 유지
 - `supabase/`: DB 마이그레이션, Edge Functions, `config.toml`
-- `docs/`: 문서. `.md`만 커밋하고 원본 pdf와 docx는 커밋하지 않음
+- `docs/`: 문서. 기획 원본 pdf와 docx는 md로 옮겼으니 커밋하지 않음. 발표 자료(pptx, 시연 영상)는 `docs/presentation`
 
 `app/lib`는 기능 단위로 나눈다. 폴더는 해당 기능을 구현할 때 만든다.
 
