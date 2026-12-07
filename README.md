@@ -31,6 +31,16 @@
 
 <p align="center"><sub>오픈소스기초설계 9조</sub></p>
 
+## 설치
+
+### 앱 받기 (Android)
+
+1. [Releases](https://github.com/sunwoo07/sararak/releases/latest)에서 기기에 맞는 APK를 받습니다. 대부분의 휴대폰은 `sararak-<버전>-arm64-v8a.apk`, 오래된 32비트 기기는 `armeabi-v7a`, 에뮬레이터는 `x86_64`입니다.
+2. 파일을 열고, 처음이라면 "출처를 알 수 없는 앱 설치"를 허용합니다.
+3. 이메일과 비밀번호로 가입하고, 인증 메일의 링크를 누르면 앱으로 돌아와 로그인됩니다.
+
+위치 권한은 날씨를 보기 위해서만 쓰며, 거부해도 장르와 시간대만으로 곡을 고릅니다. 버전별 변화는 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
+
 ## 어떻게 고르나
 
 곡을 고르는 시간은 아깝지만 분위기는 중요한 사람을 위해, 사라락은 세 가지를 보고 무드를 정합니다.
@@ -41,57 +51,58 @@
 | 날씨 | 지금 위치의 날씨 (OpenWeatherMap) | 맑음, 흐림, 비, 눈 |
 | 시간대 | 기기 시계 | 아침, 낮, 저녁, 밤 |
 
-무드가 정해지면 같은 무드의 가사 없는 연주곡이 차례로 나오고, 환경음(빗소리, 카페 소음 같은) 하나가 세션 내내 깔립니다. 고른 이유는 세션 화면에 아이콘으로만 보입니다.
+무드가 정해지면 같은 무드의 가사 없는 연주곡이 차례로 나오고, 환경음(빗소리, 카페 소음 같은) 하나가 세션 내내 깔립니다. 고른 이유는 세션 화면에 아이콘으로만 보입니다. 세션 끝에 남긴 평가(좋아요, 별로)는 다음 선곡에 반영됩니다.
 
-읽기를 끝내면 읽은 시간, 페이지, 그때의 날씨와 곡이 한 장의 기록이 됩니다. 기록 탭에서 그 세션의 소리를 그대로 다시 들을 수 있습니다.
+읽는 동안 화면을 끄거나 홈으로 내려가도 소리와 타이머는 이어지고, 홈 아래 막대나 알림을 누르면 세션으로 돌아옵니다. 읽기를 끝내면 읽은 시간, 페이지, 그때의 날씨와 곡이 한 장의 기록이 됩니다. 기록 탭에서 그 세션의 소리를 그대로 다시 들을 수 있습니다.
 
-더 자세한 기획은 [docs/PROJECT.md](docs/PROJECT.md), 구조와 구현 규칙은 [docs/TECH.md](docs/TECH.md), 색과 글꼴은 [docs/design/DESIGN.md](docs/design/DESIGN.md)에 있습니다.
+책은 바코드를 찍거나 제목으로 검색해 등록하고(YES24), 검색되지 않는 책은 직접 입력합니다.
+
+## 구조
 
 ```
 app/        Flutter 앱 (Android 우선, iOS는 시뮬레이터 확인용)
-supabase/   DB 마이그레이션, Edge Functions
+supabase/   DB 마이그레이션, Edge Functions (book: 도서 검색, weather: 날씨)
+tools/      음원 분석 스크립트(tracks), Android 화면 확인 도우미(android)
 docs/       기획, 기술, 디자인 문서
 ```
 
-## 개발 환경 설정
+더 자세한 기획은 [docs/PROJECT.md](docs/PROJECT.md), 구조와 구현 규칙은 [docs/TECH.md](docs/TECH.md), 색과 글꼴은 [docs/design/DESIGN.md](docs/design/DESIGN.md)에 있습니다.
 
-다른 머신에서 사라락을 빌드하고 실행하기 위한 환경 정리. (기준: 2026-12-01, macOS arm64)
+## 개발 환경 설치
 
-### 필요 도구와 검증된 버전
+다른 머신에서 사라락을 빌드하고 실행하기 위한 순서입니다. (기준: 2026-12-07, macOS arm64)
+
+### 필요 도구
 
 | 도구 | 버전 | 용도 |
 |---|---|---|
-| FVM | 4.3.2 | Flutter 버전 관리 (`.fvmrc` → `3.50.1`) |
+| FVM | 4.3.2 | Flutter 버전 관리 (`app/.fvmrc` → `3.50.1`) |
 | Flutter / Dart | 3.50.1 (stable) / 3.14.0 | 앱. `pubspec.yaml`은 Dart `^3.13.7` 요구 |
 | JDK | 21 | Android 빌드 |
-| Android SDK | 36.1.0 | compile/min SDK는 Flutter 기본값 사용 |
+| Android SDK | 36.1.0 | compile/min SDK는 Flutter 기본값 |
 | Xcode / CocoaPods | 27.2 / 1.17.0 | iOS 시뮬레이터 확인용 (macOS만) |
-| Supabase CLI | 3.0.0 | 로컬 스택, 마이그레이션 |
-| Docker | 29.x | (선택) 로컬 Supabase 스택용 |
-| Python | 3.13 | librosa 음원 분석 스크립트 |
+| Supabase CLI | 3.0.0 | 마이그레이션, Edge Functions 배포 |
+| Docker | 29.x | (선택) 로컬 Supabase 스택 |
+| Python | 3.13 | (선택) 곡을 추가할 때만, librosa 음원 분석 |
 
-Flutter 버전은 `app/.fvmrc`에 3.50.1로 고정한다. `fvm install`이 그 버전을 받는다. 올릴 때는 `fvm use <버전>` 후 analyze, test, 릴리스 빌드를 확인하고 `.fvmrc`와 이 표를 함께 고친다.
-
-### 설치 순서
+### 1. 저장소와 Flutter
 
 ```bash
-# 1. 도구 (macOS 예시)
 brew install fvm supabase/tap/supabase cocoapods
-# Docker Desktop, Android Studio(SDK 36 + cmdline-tools), Xcode는 별도 설치
+# Docker Desktop, Android Studio(SDK 36 + cmdline-tools), Xcode는 따로 설치
 
-# 2. 저장소
 git clone https://github.com/sunwoo07/sararak.git && cd sararak
-
-# 3. Flutter
 cd app
-fvm install            # .fvmrc 기준
-fvm flutter doctor     # 모든 항목 ✓ 확인, 안 되면 `fvm flutter doctor --android-licenses`
+fvm install            # .fvmrc의 버전을 받는다
+fvm flutter doctor     # 안 되는 항목이 있으면 `fvm flutter doctor --android-licenses`
 fvm flutter pub get
 ```
 
-### 환경 변수
+Flutter를 올릴 때는 `fvm use <버전>` 후 analyze, test, 릴리스 빌드를 확인하고 `.fvmrc`와 위 표를 함께 고칩니다.
 
-키는 커밋하지 않는다. 예시 파일을 복사해 채운다.
+### 2. 앱 환경 변수
+
+키는 커밋하지 않습니다. 예시 파일을 복사해 채웁니다.
 
 ```bash
 cp app/.env.example app/.env
@@ -102,9 +113,34 @@ cp app/.env.example app/.env
 | `SUPABASE_URL` | Supabase 대시보드 → Project Settings → API |
 | `SUPABASE_PUBLISHABLE_KEY` | 같은 화면의 publishable key (`sb_publishable_...`) |
 
-앱은 `--dart-define-from-file`로 값을 주입받는다. 빠뜨리면 디버그 모드에서 assert로 실패한다.
+앱은 `--dart-define-from-file`로 값을 받습니다. 빠뜨리면 디버그 모드에서 assert로 실패합니다.
 
-### 실행
+### 3. Supabase
+
+개발은 원격 프로젝트로 합니다. 새 머신에서는 연결만 하면 됩니다.
+
+```bash
+supabase link --project-ref chxtjflhcprcktaixzmy   # 1회
+supabase db push                                    # supabase/migrations 적용
+supabase functions deploy book weather              # Edge Functions를 바꿨을 때
+```
+
+외부 API 키는 앱이 아니라 Edge Functions의 시크릿으로만 둡니다. 새 프로젝트를 만든다면 한 번 등록합니다.
+
+```bash
+supabase secrets set YES24_API_KEY=... OPENWEATHER_API_KEY=...
+```
+
+가입 인증 메일이 앱으로 돌아오도록 대시보드 Authentication → URL Configuration의 Redirect URLs에 `app.sararak.sararak://login-callback`을 넣습니다.
+
+로컬 스택은 선택입니다. 마이그레이션을 올리기 전에 시험하거나 Edge Function을 로컬에서 돌릴 때만 씁니다.
+
+```bash
+supabase start      # Docker 실행 중이어야 함
+supabase status     # 출력된 API URL, publishable key를 app/.env에 넣는다
+```
+
+### 4. 실행과 테스트
 
 ```bash
 cd app
@@ -112,26 +148,25 @@ fvm flutter run --dart-define-from-file=.env   # Android 우선
 fvm flutter analyze && fvm flutter test
 ```
 
-- 바코드 스캔(`mobile_scanner`)은 실기기에서만 동작한다.
-- iOS는 시뮬레이터에서만 확인한다.
+- 바코드 스캔은 실기기에서만 동작합니다.
+- iOS는 시뮬레이터에서만 확인합니다. 소리, 백그라운드 재생, 미디어 알림은 Android 에뮬레이터에서 봅니다.
 
-### Supabase
-
-개발은 원격 프로젝트로 한다. 새 머신에서는 연결만 하면 된다.
+### 곡 추가 (선택)
 
 ```bash
-supabase link --project-ref chxtjflhcprcktaixzmy   # 1회
-supabase db push               # supabase/migrations 적용
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r tools/tracks/requirements.txt
+python tools/tracks/analyze.py manifest.csv audio/ > seed.sql   # 형식은 tools/tracks/manifest.example.csv
 ```
 
-로컬 스택은 **선택**이다. 마이그레이션을 production에 올리기 전에 시험하거나 Edge Function을 로컬에서 돌릴 때만 쓴다.
+`seed.sql`은 커밋하지 않습니다. 음원은 CC0를 우선 쓰고 CC BY는 출처 표기 조건으로만 쓰며, 출처는 [ATTRIBUTION.md](ATTRIBUTION.md)에 적습니다.
 
-```bash
-supabase start                 # Docker 실행 중이어야 함
-supabase status                # 출력된 API URL, publishable key를 app/.env에 넣는다
-```
+## 릴리스
+
+`app/pubspec.yaml`의 `version`(빌드 번호도 1 올림)과 [CHANGELOG.md](CHANGELOG.md) 맨 위 항목을 같은 커밋에서 고쳐 main에 푸시하면, GitHub Actions가 ABI별 APK를 빌드해 `v<버전>` 태그와 Release를 만듭니다. 필요한 저장소 시크릿과 서명 키 설정은 [docs/TECH.md](docs/TECH.md)의 "릴리스 빌드"에 있습니다.
 
 ## 출처
 
 - 도서 정보: [YES24 Open API](https://www.yes24.com)
-- 음원: 연주곡과 환경음의 제목, 작가, 라이선스는 앱의 크레딧 화면에 있습니다.
+- 날씨: [OpenWeatherMap](https://openweathermap.org)
+- 음원과 효과음: 제목, 작가, 라이선스는 [ATTRIBUTION.md](ATTRIBUTION.md)와 앱의 크레딧 화면에 있습니다.
