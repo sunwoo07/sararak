@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../main.dart';
@@ -9,8 +10,8 @@ import 'sound_types.dart';
 final _cache = WeatherCache(_uncached);
 Future<Weather?> currentWeather() => _cache.get();
 
-/// 5초를 넘겨 늦게 도착한 날씨. 그사이 날씨 없이 시작한 세션이 받아 기록한다.
-Stream<Weather> get lateWeather => _cache.late;
+/// 세션 컨트롤러가 쓰는 날씨 캐시. 테스트에서 바꿔 끼운다.
+final weatherCacheProvider = Provider((ref) => _cache);
 
 /// 홈에서 미리 받아 "읽기 시작"이 날씨를 기다리지 않게 한다.
 /// 권한을 아직 받지 않았으면 묻지 않는다(권한 창은 읽기 시작 때).
